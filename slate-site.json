@@ -1,0 +1,54 @@
+{
+  "docs": [
+    {
+      "binds": 2,
+      "build": {
+        "bundle": false,
+        "charttheme": "",
+        "history": false,
+        "outputs": "all",
+        "override": false,
+        "renderer": "",
+        "slate": "2.4.0",
+        "source": true,
+        "theme": "dark",
+        "width": 900
+      },
+      "cells": 15,
+      "code": 8,
+      "date": "2026-11-30",
+      "description": "A walkthrough for sales, ops and engineering · every company on this page is made up",
+      "id": "b26619b7-3e86-4d6b-930a-c999b459ca09",
+      "image": "",
+      "md": 7,
+      "packages": [
+        "JSON"
+      ],
+      "runnable": false,
+      "slug": "leadpulse",
+      "source": "/home/shaurya/Desktop/(DEMOS)/demo/leadpulse_walkthrough.jl",
+      "title": "LeadPulse",
+      "updated": "2026-11-30"
+    }
+  ],
+  "title": "",
+  "home": true,
+  "homeDoc": {
+    "build": {
+      "bundle": false,
+      "charttheme": "",
+      "history": false,
+      "outputs": "all",
+      "override": false,
+      "renderer": "",
+      "slate": "2.4.0",
+      "source": true,
+      "theme": "dark",
+      "width": 900
+    },
+    "id": "b26619b7-3e86-4d6b-930a-c999b459ca09",
+    "path": "/home/shaurya/Desktop/(DEMOS)/demo/leadpulse_walkthrough.jl",
+    "source": "/home/shaurya/Desktop/(DEMOS)/demo/leadpulse_walkthrough.jl",
+    "title": "LeadPulse"
+  }
+}

@@ -1,0 +1,1186 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><title>LeadPulse</title><script type="importmap">{"imports":{"@preact/signals":"https://cdn.jsdelivr.net/npm/@preact/signals@2.11.4/dist/signals.module.js","@preact/signals-core":"https://cdn.jsdelivr.net/npm/@preact/signals-core@1.14.5/dist/signals-core.module.js","htm":"https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.module.js","htm/preact":"https://cdn.jsdelivr.net/npm/htm@3.1.1/preact/index.module.js","preact":"https://cdn.jsdelivr.net/npm/preact@11.2.0/dist/preact.mjs","preact/hooks":"https://cdn.jsdelivr.net/npm/preact@11.2.0/hooks/dist/hooks.mjs"}}</script><meta property="og:type" content="article"/><meta property="og:title" content="LeadPulse"/><meta name="twitter:title" content="LeadPulse"/><meta property="og:description" content="A walkthrough for sales, ops and engineering · every company on this page is made up"/><meta name="twitter:description" content="A walkthrough for sales, ops and engineering · every company on this page is made up"/><meta name="description" content="A walkthrough for sales, ops and engineering · every company on this page is made up"/><meta name="twitter:card" content="summary"/><meta name="generator" content="Kaimon Slate"/><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css" integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous"/><script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js" integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js" integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"></script><script src="https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js" integrity="sha384-C2iskrW/uPW46KzOjrvJIQo4YkV8lkD+QS0CrDN18IIPIpT/g2USu8bTP3nvmIAD" crossorigin="anonymous"></script><style>:root{--bg:#0d1120;--bg2:#141828;--bg3:#1a1e2e;--border:#2a2e40;--text:#d4d8e8;--dim:#6a7090;--accent:#569cd6;--green:#56d364;--red:#e57575;--gold:#ffd700;--orange:#ce9178;--purple:#c586c0;--teal:#4ec9b0;--titlefg:#ffffff;--hl-com:#6a9955;--hl-fn:#dcdcaa;--hl-kw:#c586c0;--hl-macro:#569cd6;--hl-num:#b5cea8;--hl-op:#56b6c2;--hl-str:#ce9178;--hl-sym:#d19a66;--hl-type:#4ec9b0;}
+*{box-sizing:border-box;} body{background:var(--bg);color:var(--text);margin:0;
+  font-family:'Segoe UI',system-ui,sans-serif;line-height:1.6;}
+.export{max-width:900px;margin:0 auto;padding:36px 24px 80px;}
+.exp-title{color:var(--titlefg);font-size:1.9rem;margin:0 0 2px;}
+.exp-titleblock{text-align:center;padding:8px 0 4px;}
+.exp-subtitle{color:var(--text);font-size:1.2rem;margin-top:4px;}
+.exp-byline{color:var(--dim);font-size:.86rem;margin-top:8px;}
+.exp-abstract{max-width:680px;margin:16px auto 0;text-align:left;font-size:.92rem;font-style:italic;
+  color:var(--text);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:12px 0;}
+.exp-abslabel{display:block;font-style:normal;font-size:.7rem;text-transform:uppercase;letter-spacing:.09em;
+  font-weight:700;color:var(--accent);margin-bottom:5px;text-align:left;}
+/* Sub-page back-nav (inside the article column) + page footer credit (full-width, aligned to content). */
+.exp-topnav{margin:-8px 0 10px;font-size:.85rem;text-align:left;}
+.exp-topnav a,.exp-ft a{color:var(--dim);text-decoration:none;border-bottom:1px solid transparent;transition:color .12s,border-color .12s;}
+.exp-topnav a:hover,.exp-ft a:hover{color:var(--accent);border-bottom-color:color-mix(in srgb,var(--accent) 45%,transparent);}
+.exp-ft{max-width:900px;margin:44px auto 0;padding:18px 24px 44px;border-top:1px solid var(--border);
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-size:.8rem;color:var(--dim);}
+.exp-ft-credit{margin-left:auto;}
+:target{scroll-margin-top:12px;}
+.exp-run{text-align:center;margin:10px 0 4px;}
+#exp-run-btn{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:8px 16px;
+  font-size:.92rem;cursor:pointer;font-family:inherit;}
+#exp-run-btn:hover{filter:brightness(1.1);}
+#exp-run-bg{display:none;position:fixed;inset:0;background:#000a;align-items:center;justify-content:center;z-index:50;}
+.exp-run-modal{background:var(--bg2);border:1px solid var(--border);border-radius:12px;max-width:640px;
+  width:92%;padding:22px 26px;color:var(--text);}
+.exp-run-modal h2{margin:0 0 8px;font-size:1.2rem;color:var(--titlefg);}
+.exp-run-modal a{color:var(--accent);}
+.exp-run-cmd{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:10px 12px;overflow-x:auto;}
+.exp-run-cmd code{font-family:'Cascadia Code','Fira Code',monospace;font-size:.8rem;white-space:pre-wrap;word-break:break-all;color:var(--text);}
+.exp-run-row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;}
+.exp-run-row button{background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:6px 14px;cursor:pointer;font-family:inherit;}
+.exp-md{margin:14px 0;} .exp-md h1{font-size:1.6rem;border-bottom:1px solid var(--border);padding-bottom:.2em;}
+.exp-figcap{margin:2px 24px 16px;font-size:.85rem;color:var(--dim);line-height:1.5;}
+.exp-figcap b{color:var(--text);}.exp-figcap p{display:inline;margin:0;}
+.exp-chart{margin:14px 0;}
+.exp-refs{margin-top:28px;border-top:1px solid var(--border);padding-top:8px;font-size:.9rem;}
+.exp-refs h2{font-size:1.1rem;}
+.exp-reflist{margin:6px 0 0;padding-left:1.6em;}.exp-reflist li{margin:3px 0;}
+.exp-reflist li:target{background:color-mix(in srgb,var(--accent) 16%,transparent);border-radius:4px;}
+/* Regular markdown links — accent-toned with a soft underline (parity with the live notebook's `.md a`),
+   not the browser default dark blue. Emitted BEFORE `a.cite`/`a.figref` so those keep their own style. */
+.exp-md a{color:var(--accent);text-decoration:none;border-bottom:1px solid color-mix(in srgb,var(--accent) 38%,transparent);transition:color .12s,border-color .12s;}
+.exp-md a:hover{color:color-mix(in srgb,var(--accent) 78%,var(--text));border-bottom-color:var(--accent);}
+a.cite{color:var(--accent);text-decoration:none;}a.cite:hover{text-decoration:underline;}
+.exp-md table,.exp-table{border-collapse:collapse;margin:8px 0;font-size:.84rem;}
+.exp-md td,.exp-md th,.exp-table td,.exp-table th{border:1px solid var(--border);padding:4px 10px;text-align:left;}
+.exp-table th{background:var(--bg3);color:var(--dim);} .exp-table td.num{font-variant-numeric:tabular-nums;}
+/* per-column alignment (from ColumnDef.align) — after the base rule so an override wins */
+.exp-table td.align-right,.exp-table th.align-right{text-align:right;}
+.exp-table td.align-center,.exp-table th.align-center{text-align:center;}
+.exp-table tbody tr:nth-child(even){background:rgba(127,127,127,.06);}
+/* interactive enhancer (hydrated client-side): sortable headers, filter, paging, CSV */
+/* Centred, and scrollable when the table is wider than the column. `max-width` alone clamps the BOX
+   without giving the overflow anywhere to go, so a wide table just spilled past the page edge with no
+   way to reach the far columns. The live table has carried the other half of this rule all along
+   (`.slatetable .st-scroll`, notebook.css) — the export sheet is separate and only had the clamp. */
+.exp-tblwrap{width:fit-content;max-width:100%;margin:10px auto;overflow-x:auto;}
+.exp-table th{cursor:pointer;user-select:none;} .exp-table th::after{content:attr(data-arr);color:var(--accent);}
+.exp-tbltitle{font-weight:600;font-size:1.02rem;text-align:center;margin:0 0 8px;color:var(--strong);letter-spacing:.01em;line-height:1.35;}
+.exp-tbl-bar{display:flex;align-items:center;gap:10px;margin-bottom:4px;}
+.exp-tbl-filter{background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:.78rem;min-width:150px;}
+.exp-tbl-filter:focus{outline:none;border-color:var(--accent);}
+.exp-tbl-info{color:var(--dim);font-size:.74rem;}
+.exp-tbl-csv,.exp-tbl-pg button{background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:2px 9px;font-size:.74rem;cursor:pointer;font-family:inherit;}
+.exp-tbl-csv{margin-left:auto;} .exp-tbl-csv:hover,.exp-tbl-pg button:hover{border-color:var(--accent);}
+.exp-tbl-pg{display:flex;align-items:center;gap:8px;margin-top:4px;} .exp-tbl-pg span{color:var(--dim);font-size:.74rem;}
+.exp-tbl-page{cursor:pointer;} .exp-tbl-page:hover{color:var(--accent);}
+.exp-tbl-goto{width:3.6em;background:var(--bg3);color:var(--text);border:1px solid var(--accent);border-radius:5px;padding:1px 5px;font-size:.74rem;font-family:inherit;}
+.exp-tblnote{color:var(--dim);font-size:.74rem;margin-top:3px;font-style:italic;}
+.exp-md code{background:var(--bg3);padding:1px 5px;border-radius:4px;}
+/* A `---` in prose — themed, or the browser's `1px inset grey` shows through (mirrors `.md hr`). */
+.exp-md hr{border:none;border-top:1px solid var(--border);margin:1.4em 0;}
+/* Admonitions (`!!! category "Title"`). The live page styles these in notebook.css; the export has its
+   own sheet, so the rules are mirrored here or an exported page carries correct markup with nothing to
+   draw it — the callouts flatten into ordinary prose. Same shape as the live rules: a `--adm` accent the
+   box derives its tint, rule and title bar from, so an unrecognised category still looks deliberate.
+   The title leans on the palette's high-emphasis text (`--titlefg` here, `--strong` live) with only a
+   hint of accent, which is what keeps it legible on the light themes. */
+.exp-md .admonition{--adm:var(--dim);margin:1em 0;border-radius:7px;overflow:hidden;
+  border:1px solid color-mix(in srgb,var(--adm) 40%,var(--border));border-left:4px solid var(--adm);
+  background:color-mix(in srgb,var(--adm) 7%,var(--bg2));}
+.exp-md .admonition>.admonition-title{margin:0;padding:6px 14px;font-weight:600;letter-spacing:.01em;
+  color:color-mix(in srgb,var(--adm) 25%,var(--titlefg));
+  background:color-mix(in srgb,var(--adm) 15%,var(--bg3));
+  border-bottom:1px solid color-mix(in srgb,var(--adm) 28%,var(--border));}
+.exp-md .admonition>:not(.admonition-title){margin-left:14px;margin-right:14px;}
+.exp-md .admonition>.admonition-title+*{margin-top:10px;}
+.exp-md .admonition>:last-child{margin-bottom:10px;}
+.exp-md .admonition code{background:color-mix(in srgb,var(--adm) 10%,var(--bg3));}
+.exp-md a.footnote{font-size:.75em;vertical-align:super;line-height:0;text-decoration:none;}
+.exp-md div.footnote{display:flex;gap:.6em;font-size:.88em;color:var(--dim);margin:.3em 0;}
+.exp-md :not(div.footnote)+div.footnote{border-top:1px solid var(--border);padding-top:.6em;margin-top:1em;}
+.exp-md div.footnote>*{margin:0;}
+.exp-md div.footnote>.footnote-title{font-weight:600;}
+.exp-md li:has(>input[type=checkbox]:first-child){list-style:none;margin-left:-1.3em;}
+.exp-md li>input[type=checkbox]:first-child{margin:0 .4em 0 0;vertical-align:middle;}
+.exp-md .admonition.note,.exp-md .admonition.info{--adm:var(--accent);}
+.exp-md .admonition.tip,.exp-md .admonition.hint,
+.exp-md .admonition.answer,.exp-md .admonition.solution{--adm:var(--green);}
+.exp-md .admonition.warning,.exp-md .admonition.caution{--adm:var(--gold);}
+.exp-md .admonition.danger,.exp-md .admonition.error,.exp-md .admonition.compat{--adm:var(--red);}
+/* A NamedTuple value rendered as a RECORD (record_display.jl). Mirrored from notebook.css for the
+   same reason as the admonitions above: the export sheet is separate, so without these an exported
+   page carries correct record markup with nothing to draw it — the field cards collapse into a run
+   of bare text. `--val` and `--ovl` are live-sheet colours the export palette does not define, so
+   each use carries a fallback rather than the palettes growing two entries for one component.
+   The matrix thumbnails' click-to-expand is live-only (it needs the notebook's JS), so the overlay
+   rules are not mirrored — a thumbnail exports as the static image it already is. */
+.exp-out .slate-record{margin:4px 0;}
+.exp-out .srec-grid{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;}
+.exp-out .srec-f{display:flex;flex-direction:column;justify-content:flex-start;gap:0;min-width:0;
+  max-width:100%;padding:0;border-radius:7px;background:var(--bg2);border:1px solid var(--border);overflow:hidden;}
+.exp-out .srec-k{display:block;font-size:.66rem;color:var(--dim);letter-spacing:.03em;white-space:nowrap;
+  padding:3px 10px;background:var(--bg);border-bottom:1px solid var(--border);}
+.exp-out .srec-f>:not(.srec-k){margin:5px 10px 6px;}
+.exp-out .srec-v{font-family:'Cascadia Code','Fira Code',monospace;font-size:.88rem;
+  color:var(--val,var(--text));white-space:nowrap;font-variant-numeric:tabular-nums;}
+.exp-out .srec-err{font-size:.74rem;color:var(--dim);}
+.exp-out .srec-u{margin-left:5px;font-size:.76rem;color:var(--dim);}
+.exp-out .srec-bool.yes{color:var(--green);} .exp-out .srec-bool.no{color:var(--red);}
+.exp-out .srec-str,.exp-out .srec-text{color:var(--text);white-space:normal;overflow-wrap:anywhere;font-size:.82rem;}
+/* A nested tuple groups by a rule down the left rather than a box, so it cannot be mistaken for a cell. */
+.exp-out .srec-nest{flex-basis:100%;padding:2px 0 3px 10px;border-radius:0;background:transparent;
+  border:none;border-left:2px solid var(--accent);}
+.exp-out .srec-nest>.srec-k{display:block;font-size:.66rem;color:var(--accent);font-weight:600;padding:0;
+  margin-bottom:4px;letter-spacing:.06em;text-transform:uppercase;opacity:.75;background:transparent;border-bottom:none;}
+.exp-out .srec-nest>:not(.srec-k){margin:0;}
+.exp-out .srec-nest .srec-nest{border-left-color:var(--dim);}
+.exp-out .srec-nest .srec-nest>.srec-k{color:var(--dim);}
+.exp-out .srec-rich>*{margin:0;}
+.exp-out .srec-more{align-self:center;color:var(--dim);font-size:.74rem;}
+.exp-out .srec-mat{display:flex;flex-direction:column;align-items:center;gap:3px;}
+.exp-out .srec-mat-svg{display:block;border-radius:2px;border:1px solid var(--border);}
+.exp-out .srec-mat-cap{font-family:'Cascadia Code','Fira Code',monospace;font-size:.68rem;color:var(--dim);white-space:nowrap;}
+/* Record vs plain text. The preference is a class on the body, which is why it survives into a
+   static export at all — no re-render and no round trip, so the toggle keeps working with no kernel. */
+.exp-out .srec-plain{display:none;margin:0;font-family:'Cascadia Code','Fira Code',monospace;
+  font-size:.84rem;color:var(--val,var(--text));white-space:pre-wrap;overflow-wrap:anywhere;}
+body.record-plain .exp-out .slate-record>.srec-grid{display:none;}
+body.record-plain .exp-out .srec-plain{display:block;}
+/* An image (or dropped clip) alone in its paragraph is a figure — centred. One inside a run of prose
+   stays inline. A `{width=…}`/`{align=…}` block writes an inline style, which outranks this. */
+.exp-md p>img:only-child,.exp-md p>video:only-child,.exp-md p>audio:only-child,
+.exp-figcap p>img:only-child{display:block;margin-inline:auto;max-width:100%;height:auto;}
+.exp-code{margin:14px 0;border:1px solid var(--border);border-radius:8px;background:var(--bg2);overflow:hidden;}
+/* Side-by-side cells (a `column=N` tag): equal-width flex columns, stacking on a narrow screen. */
+.exp-row{display:flex;gap:16px;align-items:flex-start;}
+.exp-row>section{flex:1 1 0;min-width:0;}
+@media(max-width:640px){.exp-row{flex-direction:column;}}
+.exp-src{margin:0;padding:10px 14px;background:var(--bg3);border-bottom:1px solid var(--border);overflow-x:auto;}
+.exp-src code{font-family:'Cascadia Code','Fira Code',monospace;font-size:.82rem;color:var(--text);white-space:pre;}
+.exp-src .hl-kw{color:var(--hl-kw);} .exp-src .hl-com{color:var(--hl-com);font-style:italic;} .exp-src .hl-num{color:var(--hl-num);} .exp-src .hl-str{color:var(--hl-str);} .exp-src .hl-macro{color:var(--hl-macro);} .exp-src .hl-op{color:var(--hl-op);} .exp-src .hl-fn{color:var(--hl-fn);} .exp-src .hl-type{color:var(--hl-type);} .exp-src .hl-sym{color:var(--hl-sym);}
+.exp-out{font-size:.86rem;} .exp-out .out,.exp-out .val,.exp-out .err{padding:8px 14px;}
+.exp-out .out{color:var(--dim);} .exp-out .val{color:var(--green);} .exp-out .err{color:var(--red);}
+/* ANSI colour in captured output — the same class names `_ansi_html` emits for the live page. This
+   sheet is separate from notebook.css, so without these an exported page would show base-16 colour
+   as plain text while 256/truecolour (inline styles) still came through: colour that half works.
+   The eight base colours map onto the export palette so they follow the chosen theme. */
+.ansi-fg-0,.ansi-fg-8{color:var(--dim);}      .ansi-bg-0,.ansi-bg-8{background:var(--dim);}
+.ansi-fg-1,.ansi-fg-9{color:var(--red);}      .ansi-bg-1,.ansi-bg-9{background:var(--red);}
+.ansi-fg-2,.ansi-fg-10{color:var(--green);}   .ansi-bg-2,.ansi-bg-10{background:var(--green);}
+.ansi-fg-3,.ansi-fg-11{color:var(--gold);}    .ansi-bg-3,.ansi-bg-11{background:var(--gold);}
+.ansi-fg-4,.ansi-fg-12{color:var(--accent);}  .ansi-bg-4,.ansi-bg-12{background:var(--accent);}
+.ansi-fg-5{color:#c678dd;} .ansi-fg-13{color:#d19aeb;}
+.ansi-bg-5{background:#c678dd;} .ansi-bg-13{background:#d19aeb;}
+.ansi-fg-6{color:#56b6c2;} .ansi-fg-14{color:#7fd4de;}
+.ansi-bg-6{background:#56b6c2;} .ansi-bg-14{background:#7fd4de;}
+.ansi-fg-7,.ansi-fg-15{color:var(--text);}    .ansi-bg-7,.ansi-bg-15{background:var(--text);}
+.ansi-bold{font-weight:600;} .ansi-dim{opacity:.72;} .ansi-italic{font-style:italic;}
+.ansi-underline{text-decoration:underline;} .ansi-strike{text-decoration:line-through;}
+.ansi-reverse{filter:invert(1);}
+.exp-out pre{margin:0;white-space:pre-wrap;} .exp-out .dispwrap,.disp.img{padding:10px 14px;}
+.disp.img img{max-width:100%;height:auto;border-radius:4px;display:block;}
+.disp.latex{padding:6px 14px;overflow-x:auto;} .katex{font-size:1.1em;}
+/* `@bind` controls in a frozen page. Disabled until the client finds shipped data it can drive them
+   with, so the dimmed state is the DEFAULT and an enabled control is the exception — a reader can tell
+   at a glance which knobs still do something. */
+.exp-ctls{display:flex;flex-wrap:wrap;gap:18px;align-items:center;padding:8px 14px;font-size:.86rem;}
+.exp-ctl{display:flex;align-items:center;gap:9px;color:var(--dim);}
+.exp-ctl-lbl{white-space:nowrap;}
+/* A plain slider draws its own track and thumb instead of trusting `accent-color`, which Safari
+   ignores on a range input: the control then renders as native chrome — a light grey track and a
+   white thumb — which on a dark page is the one element that visibly is not part of the document.
+   The range slider further down already draws its own, so without this the two sliders on the same
+   page do not even match each other. `.rsin` is excluded, being that pair. */
+.exp-ctl input[type=range]:not(.rsin){-webkit-appearance:none;appearance:none;width:210px;height:16px;
+  background:none;cursor:pointer;}
+.exp-ctl input[type=range]:not(.rsin)::-webkit-slider-runnable-track{height:4px;border-radius:2px;
+  background:var(--bg3);border:1px solid var(--border);}
+.exp-ctl input[type=range]:not(.rsin)::-moz-range-track{height:4px;border-radius:2px;
+  background:var(--bg3);border:1px solid var(--border);}
+.exp-ctl input[type=range]:not(.rsin)::-webkit-slider-thumb{-webkit-appearance:none;margin-top:-6px;
+  width:14px;height:14px;border-radius:50%;background:var(--text);border:2px solid var(--accent);
+  box-shadow:0 1px 3px rgba(0,0,0,.5);}
+.exp-ctl input[type=range]:not(.rsin)::-moz-range-thumb{width:14px;height:14px;border-radius:50%;
+  background:var(--text);border:2px solid var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.5);}
+.exp-ctl input[type=range]:not(.rsin):focus{outline:none;}
+.exp-ctl input:disabled,.exp-ctl select:disabled{opacity:.45;cursor:not-allowed;}
+/* multicheck — a row of boxes, matching the live control rather than a modifier-click listbox */
+.exp-checkgroup{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 12px;}
+.exp-checkgroup label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;}
+.exp-checkgroup label:has(input:disabled){opacity:.45;cursor:not-allowed;}
+.exp-ctl-val{color:var(--text);font-variant-numeric:tabular-nums;min-width:2.5em;}
+.exp-ctl-frozen{color:var(--text);font-variant-numeric:tabular-nums;}
+/* A `<select>` with no rules is browser chrome — white box, black text — which on a dark page is
+   the one element that visibly is not part of the document. Themed to match the live control. */
+.exp-ctl select{-webkit-appearance:none;appearance:none;
+  background:var(--bg2) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%238b949e' stroke-width='1.6' stroke-linecap='round'/></svg>") no-repeat right 8px center;
+  background-size:10px 7px;color:var(--text);border:1px solid var(--border);border-radius:6px;
+  padding:3px 26px 3px 8px;font:inherit;font-size:.86rem;cursor:pointer;}
+.exp-ctl select:focus{outline:none;border-color:var(--accent);}
+.exp-ctl select[multiple]{background-image:none;padding:4px 8px;cursor:default;}
+.exp-ctl input[type=number]{background:var(--bg2);color:var(--text);border:1px solid var(--border);
+  border-radius:6px;padding:3px 8px;font:inherit;font-size:.86rem;width:5.5em;}
+/* A range slider: the SAME construction as the live widget (widget-rangeslider.js) — two native
+   inputs overlaid on one track with a filled span between the thumbs, so the pair reads as the one
+   interval it is. The inputs take no pointer events; only their thumbs do, which is the trick that
+   lets the upper one be grabbed through the lower. */
+.rsbox{position:relative;display:inline-block;width:190px;height:20px;}
+.rstrack{position:absolute;left:0;right:0;top:8px;height:4px;border-radius:2px;
+  background:var(--bg3);border:1px solid var(--border);}
+.rsfill{position:absolute;top:0;bottom:0;background:var(--accent);border-radius:2px;opacity:.85;}
+.rsin{position:absolute;left:0;top:0;width:100%;height:20px;margin:0;
+  -webkit-appearance:none;appearance:none;background:none;pointer-events:none;}
+.rsin:focus{outline:none;}
+.rsin::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;cursor:grab;
+  width:14px;height:14px;border-radius:50%;background:var(--text);border:2px solid var(--accent);
+  box-shadow:0 1px 3px rgba(0,0,0,.5);}
+.rsin::-webkit-slider-thumb:active{cursor:grabbing;}
+.rsin::-moz-range-thumb{pointer-events:auto;cursor:grab;
+  width:14px;height:14px;border-radius:50%;background:var(--text);border:2px solid var(--accent);
+  box-shadow:0 1px 3px rgba(0,0,0,.5);}
+.rsin::-moz-range-track{background:none;border:none;}
+/* The thumb is 14px wide and centred on the track's end, so at maximum it overhangs `.rsbox` by half
+   its width and eats the flex gap — the readout then starts underneath it. The margin is that overhang. */
+.rsval{color:var(--dim);font-size:.76rem;font-variant-numeric:tabular-nums;white-space:nowrap;
+  margin-left:8px;}
+/* Surfaced strips keep their authored columns: `controls=[freq,amp],phase` is two columns, the
+   first stacking two knobs. */
+.exp-ctlcol{display:flex;flex-direction:column;gap:6px;}
+/* `download_button` — the one control on a frozen page that still DOES something, so it had better
+   not be the one that looks unstyled. Same rules as the live `.dlbtn` (notebook.css); the export
+   carried the markup and the click handler but none of the appearance. */
+.dlbtn{display:inline-flex;align-items:center;gap:7px;text-decoration:none;cursor:pointer;
+  background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:8px;
+  padding:6px 13px;font-size:.83rem;transition:border-color .12s, background .12s;}
+.dlbtn:hover{border-color:var(--accent);background:var(--bg2);color:var(--text);}
+.dlbtn .dlicon{color:var(--accent);font-size:.95rem;}
+/* A table select's rows ARE its control, so the whole thing renders and a click picks one. Disabled
+   until data lands, same as every other control — `data-off` is the flag the wiring toggles. */
+.exp-ts{max-height:230px;overflow:auto;border:1px solid var(--border);border-radius:6px;}
+.exp-ts table{border-collapse:collapse;width:100%;font-size:.82rem;}
+.exp-ts th{position:sticky;top:0;background:var(--bg2);text-align:left;padding:3px 8px;
+  border-bottom:1px solid var(--border);white-space:nowrap;}
+.exp-ts td{padding:2px 8px;border-bottom:1px solid var(--border);white-space:nowrap;}
+.exp-ts tbody tr{cursor:pointer;}
+.exp-ts tbody tr:hover{background:var(--bg3);}
+.exp-ts tbody tr.sel{background:var(--accent);color:var(--bg);}
+.exp-ctl [data-off="1"],.exp-ctl.exp-ctl-wide [data-off="1"]{opacity:.45;cursor:not-allowed;}
+.exp-ctl-wide{align-items:flex-start;flex-direction:column;gap:4px;width:100%;}
+@media print{ .exp-ctls{opacity:.7;} }
+@media print{ body{-webkit-print-color-adjust:exact;print-color-adjust:exact;} .exp-code{break-inside:avoid;} }
+</style></head><body><script>window.__SLATE_DTYPES=(function(){var g=function(n){try{return globalThis[n]||null;}catch(e){return null;}};var rows=[["f32","Float32Array",0],["f64","Float64Array",1],["i32","Int32Array",2],["i16","Int16Array",3],["u8","Uint8Array",4],["i8","Int8Array",5],["u16","Uint16Array",6],["u32","Uint32Array",7],["i64","BigInt64Array",8],["u64","BigUint64Array",9],["b8","Uint8Array",10],["f16","Float16Array",11]];var byCode=[],byTag={},codeByTag={};rows.forEach(function(r){var C=g(r[1]);byCode[r[2]]=C;byTag[r[0]]=C;codeByTag[r[0]]=r[2];});return {byCode:byCode,byTag:byTag,codeByTag:codeByTag};})();
+window.Slate=window.Slate||{};window.__slateAssets=window.__slateAssets||{};
+/* Where a page's cells live. An exported page is one document; a docs page embeds each cell in its
+   own element, and the embed runtime replaces this with the roots of one notebook's cells. */
+Slate.roots=Slate.roots||function(){return [document];};
+function _slateTyped(d,b){var C=((window.__SLATE_DTYPES||{}).byTag||{})[d];
+if(!C)throw new Error('Slate.asset: this page cannot decode dtype '+d);return new C(b);}
+/* A packed asset is gzipped before base64 when that wins (see `_pack_export_asset`): base64 costs a
+   flat 4/3, so compressing first is strictly better than shipping the raw buffer. Inflated with the
+   platform's own DecompressionStream — no library rides along for it. That API is the one modern thing
+   this page depends on (Chrome 80+, Safari 16.4+, Firefox 113+); if it is missing we say so plainly
+   rather than hand back bytes that would silently decode as garbage. */
+function _slateInflate(u){
+if(typeof DecompressionStream==="undefined")
+return Promise.reject(new Error("Slate.asset: this page stores data gzipped, and this browser has no DecompressionStream to inflate it"));
+return new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();}
+function _slateNdarray(a,buf){var data=_slateTyped(a.dtype,buf),rows=(a.shape&&a.shape[0])||data.length;
+return {data:data,dtype:a.dtype,shape:a.shape||[data.length],order:a.order||"col",rows:rows,
+col:function(k){return this.data.subarray(k*this.rows,(k+1)*this.rows);},at:function(i,j){return this.data[j*this.rows+i];}};}
+Slate.asset=function(path){var a=window.__slateAssets[path];
+if(!a)return Promise.reject(new Error("Slate.asset: unknown asset "+path));
+var get;if(a.data!==undefined){var b=atob(a.data),n=b.length,u=new Uint8Array(n);for(var i=0;i<n;i++)u[i]=b.charCodeAt(i);
+get=a.enc==="gzip"?_slateInflate(u):Promise.resolve(u.buffer);}
+/* Status-checked for the same reason as core.js: a 404 body would otherwise decode as data. */
+else{get=fetch(a.url).then(function(r){
+if(!r.ok)throw new Error("Slate.asset: "+a.url+" — "+r.status+" "+r.statusText);
+return r.arrayBuffer();});}
+return get.then(function(buf){if(a.dtype)return _slateNdarray(a,buf);var m=a.mime||"";
+if(m.indexOf("json")>=0)return JSON.parse(new TextDecoder().decode(buf));
+if(m.indexOf("text/")===0)return new TextDecoder().decode(buf);return buf;});};
+Slate.assetInfo=function(path){var a=window.__slateAssets[path];if(!a)return null;var m=a.mime||"";
+var kind=a.dtype?"ndarray":m.indexOf("json")>=0?"json":m.indexOf("text/")===0?"text":"binary";
+return {path:path,kind:kind,mime:a.mime,dtype:a.dtype||null,shape:a.shape||null,order:a.order||null};};
+Slate.assetPaths=function(){return Object.keys(window.__slateAssets);};
+/* `download_button(...)` — the static mirror of core.js's `Slate.download`. A frozen page must still
+   hand the reader the FILE (that is the entire point of the control), so an inlined asset is turned
+   back into a Blob here — inflating first when it was stored gzipped, or the saved file would be
+   compressed bytes wearing a .csv name. */
+Slate.download=function(path,filename){var a=window.__slateAssets[path];
+if(!a){console.error("Slate.download: unknown asset "+path);return;}
+var name=filename||a.name||String(path).split("/").pop();
+var save=function(href,revoke){var el=document.createElement("a");el.href=href;el.download=name;
+el.style.display="none";document.body.appendChild(el);el.click();el.remove();
+if(revoke)setTimeout(function(){URL.revokeObjectURL(revoke);},30000);};
+if(a.data===undefined){save(a.url,null);return;}
+var b=atob(a.data),n=b.length,u=new Uint8Array(n);for(var i=0;i<n;i++)u[i]=b.charCodeAt(i);
+var mk=function(buf){var h=URL.createObjectURL(new Blob([buf],{type:a.mime||"application/octet-stream"}));save(h,h);};
+if(a.enc==="gzip")_slateInflate(u).then(mk).catch(function(e){console.error(e);});else mk(u);};
+/* `composedPath`, not `target`: a click inside an embedded cell's shadow root reaches the document
+   retargeted to the host element, which is not the link. */
+document.addEventListener("click",function(e){
+var path=e.composedPath?e.composedPath():[e.target],el=null;
+for(var i=0;i<path.length&&!el;i++){var p=path[i];if(p&&p.getAttribute&&p.getAttribute("data-slate-download")!==null)el=p;}
+if(!el)return;e.preventDefault();
+Slate.download(el.getAttribute("data-slate-download"),el.getAttribute("download")||"");});
+Slate.isLive=function(){return false;};
+/* `@replay`: a control driving shipped data, with no kernel. The static mirror of core.js's
+   `Slate.replay` — everything about a replayed control EXCEPT the one call that puts a slice on
+   screen, which is the only renderer-specific part and is passed in. This is the copy that actually
+   does the work: live, `isLive()` is true and the whole thing stays out of the kernel's way.
+   Any renderer inlined into an export (SlatePlotly's widget, the chart runtime below) uses it. */
+Slate.replay={
+/* EVERY host for a bound name. One name marks several nodes — a live cell shows three for a slider,
+   and a control surfaced beside N figures renders N times. Taking only the first left every copy but
+   one inert: the reader drags a strip and nothing moves. */
+hosts:function(name,roots){var out=[],nodes=[];
+(roots||(Slate.roots?Slate.roots():[document])).forEach(function(r){Array.prototype.push.apply(nodes,r.querySelectorAll("[data-name]"));});
+for(var i=0;i<nodes.length;i++){var h=nodes[i];
+if(h.getAttribute("data-name")!==String(name))continue;
+if(h.getAttribute("data-widget")){out.push(h);continue;}
+if(h.matches&&h.matches("input,select")){out.push(h);continue;}
+var inp=h.querySelector&&h.querySelector("input,select");if(inp)out.push(inp);}
+return out;},
+kind:function(h){return String(h.getAttribute("data-widget")||"").toLowerCase();},
+_inputs:function(h){return (h.matches&&h.matches("input,select"))?[h]:h.querySelectorAll("input,select");},
+truthy:function(v){return v===true||v==="true"||v===1||v==="1";},
+/* A control's position as a KEY comparable against `bind_domain`'s wire values. Not every control is
+   one input holding one scalar: a range slider is two thumbs binding a pair, a table select is a div
+   whose state is an attribute, a multi-select is a set. */
+read:function(h){var R=Slate.replay,k=R.kind(h);
+if(k==="rangeslider"){var a=h.querySelector(".exp-rs-lo"),b=h.querySelector(".exp-rs-hi");
+if(!a||!b)return null;var lo=Number(a.value),hi=Number(b.value);return lo<=hi?[lo,hi]:[hi,lo];}
+if(k==="tableselect")return Number(h.getAttribute("data-selrow")||0);
+if(k==="multiselect"||k==="multicheck"){var s=(h.matches&&h.matches("select"))?h:h.querySelector("select");
+if(s)return Array.prototype.map.call(s.selectedOptions,function(o){return o.value;});
+return Array.prototype.map.call(h.querySelectorAll('input[type=checkbox]:checked'),function(c){return c.value;});}
+if(k==="checkbox"||k==="toggle"){var c=(h.matches&&h.matches("input"))?h:h.querySelector("input");
+return c?!!c.checked:null;}
+var inp=R._inputs(h)[0];return inp?inp.value:null;},
+/* Put a key back on the copies of a control the reader did NOT touch. */
+mirror:function(h,key){var R=Slate.replay,k=R.kind(h),want=Array.isArray(key)?key.map(String):null;
+if(k==="rangeslider"){var a=h.querySelector(".exp-rs-lo"),b=h.querySelector(".exp-rs-hi");
+if(a&&b&&Array.isArray(key)){a.value=key[0];b.value=key[1];}return;}
+if(k==="tableselect"){h.setAttribute("data-selrow",String(key));
+Array.prototype.forEach.call(h.querySelectorAll("tbody tr"),function(r,i){r.classList.toggle("sel",i+1===Number(key));});return;}
+if(k==="checkbox"||k==="toggle"){var c=(h.matches&&h.matches("input"))?h:h.querySelector("input");
+if(c)c.checked=R.truthy(key);return;}
+if((k==="multiselect"||k==="multicheck")&&want){var s=(h.matches&&h.matches("select"))?h:h.querySelector("select");
+var set=function(el){el.selected=want.indexOf(el.value)>=0;};
+if(s){Array.prototype.forEach.call(s.options,set);return;}
+Array.prototype.forEach.call(h.querySelectorAll('input[type=checkbox]'),function(c){c.checked=want.indexOf(c.value)>=0;});return;}
+var inp=R._inputs(h)[0];if(inp)inp.value=key;},
+/* Inputs fire input/change; a table select has no input at all, so its rows ARE the control. */
+/* The number a slider prints beside itself. Only `wire` used to touch it, so a control driven by the
+   page's own JS instead — the supported way to make an export interactive without a shipped sweep —
+   showed a readout frozen at the export-time value while the control moved. Kept a method rather than
+   inlined so `listen` can drive it for everyone, and so a caller can relabel with its own text. */
+relabel:function(h,key){var ro=h.parentElement&&h.parentElement.querySelector(".exp-ctl-val");
+if(ro)ro.textContent=Slate.replay.label(key);},
+/* The default relabel fires BEFORE `run`, so a caller that writes its own readout (a unit, a name for
+   the position) overwrites it and wins, rather than racing it. */
+listen:function(h,run){var R=Slate.replay;
+if(R.kind(h)==="tableselect"){var rows=h.querySelectorAll("tbody tr");
+Array.prototype.forEach.call(rows,function(tr,i){tr.addEventListener("click",function(){
+if(h.getAttribute("data-off")==="1")return;R.mirror(h,i+1);run();});});return;}
+var fire=function(e){R.relabel(h,R.read(h));run(e);};
+Array.prototype.forEach.call(R._inputs(h),function(i){i.addEventListener("input",fire);i.addEventListener("change",fire);});},
+enable:function(h,on){var R=Slate.replay;h.setAttribute("data-off",on?"0":"1");
+if(on)h.removeAttribute("title");
+Array.prototype.forEach.call(R._inputs(h),function(i){i.disabled=!on;if(on)i.removeAttribute("title");});
+if(on)R.relabel(h,R.read(h));},
+label:function(key){return Array.isArray(key)?key.join(" – "):String(key);},
+/* A range slider draws its interval as a filled span between the thumbs. The thumbs are native
+   inputs and move themselves; the fill is ours, so without this it stays where the export left it
+   and the control shows an interval it no longer has. */
+paint:function(h){if(Slate.replay.kind(h)!=="rangeslider")return;
+var a=h.querySelector(".exp-rs-lo"),b=h.querySelector(".exp-rs-hi"),fill=h.querySelector(".rsfill");
+if(!a||!b||!fill)return;
+var min=Number(a.min),max=Number(a.max),span=(max-min)||1;
+var lo=Math.min(Number(a.value),Number(b.value)),hi=Math.max(Number(a.value),Number(b.value));
+fill.style.left=((lo-min)/span*100)+"%";fill.style.right=(100-(hi-min)/span*100)+"%";},
+/* Equality across the shapes a key can take. Matched NUMERICALLY where both sides are numbers — a DOM
+   control reports "8" as a string and Julia may have written 8.0 — and elementwise for the composite
+   keys (a pair, a subset), whose order Julia and the DOM agree on. */
+same:function(a,b){var R=Slate.replay;
+if(Array.isArray(a)||Array.isArray(b)){
+if(!Array.isArray(a)||!Array.isArray(b)||a.length!==b.length)return false;
+for(var i=0;i<a.length;i++)if(!R.same(a[i],b[i]))return false;return true;}
+if(typeof a==="boolean"||typeof b==="boolean")return R.truthy(a)===R.truthy(b);
+var x=Number(a),y=Number(b);
+if(!isNaN(x)&&!isNaN(y)&&a!==""&&b!==""&&a!==null&&b!==null)return x===y;
+return String(a)===String(b);},
+index:function(domain,key){var R=Slate.replay;
+for(var i=0;i<domain.length;i++)if(R.same(domain[i],key))return i;
+/* Nearest match, NUMERIC SCALAR domains only. A strided export ships every n-th slider position while
+   the rendered slider keeps its original step, so most of the track had no exact column and the
+   control was dead between the ones that shipped. Categorical and composite have no "nearest". */
+var n=Number(key);
+if(Array.isArray(key)||isNaN(n)||key===""||key===null)return -1;
+var best=-1,bd=Infinity;
+for(var j=0;j<domain.length;j++){var d=Number(domain[j]);if(isNaN(d))return -1;
+var gap=Math.abs(d-n);if(gap<bd){bd=gap;best=j;}}
+return best;},
+/* Slices stack along the LAST dimension and the buffer is column-major, so one control value is a
+   contiguous run — a view, never a gather. A 2-D slice becomes rows: (r,c) sits at c*rows+r, so this
+   transposes on the way out rather than shipping a second, row-major copy. */
+slice:function(packed,sweep,i){var shp=(sweep.slice&&sweep.slice.length)?sweep.slice:[packed.data.length];
+var n=shp.reduce(function(a,b){return a*b;},1);var flat=packed.data.subarray(i*n,(i+1)*n);
+if(shp.length<=1)return Array.from(flat);
+if(shp.length===2){var rows=shp[0],cols=shp[1],out=new Array(rows);
+for(var y=0;y<rows;y++){var row=new Array(cols);
+for(var x=0;x<cols;x++)row[x]=flat[x*rows+y];out[y]=row;}
+return out;}
+return Array.from(flat);},
+/* Two domains naming the same positions in the same order. */
+sameDomain:function(a,b){var R=Slate.replay;if(a.length!==b.length)return false;
+for(var i=0;i<a.length;i++)if(!R.same(a[i],b[i]))return false;return true;},
+/* `marks` are ONE figure's, each carrying at least {id, control}; `apply(slice, mark)` is the renderer's
+   one step. A figure's marks on one control move together or not at all: they are wired as a group,
+   only when every one has a sweep over the same domain and all their data has loaded, and each move
+   applies one index to all of them. A group that cannot be wired leaves the figure as exported for that
+   control, and says why in the console. `scope` narrows it to one notebook on a page that embeds
+   several: `{roots, replays, live}`, defaulting to the page. */
+wire:function(marks,apply,scope){if(Slate.isLive())return;
+var R=Slate.replay,table=(scope&&scope.replays)||window.__slateReplays||{},roots=scope&&scope.roots,groups=new Map();
+(marks||[]).forEach(function(m){if(!groups.has(m.control))groups.set(m.control,[]);groups.get(m.control).push(m);});
+groups.forEach(function(ms,control){
+var hosts=R.hosts(control,roots);if(!hosts.length)return;
+/* A mark names a SWEEP, not an asset: what shipped, and at what resolution, is the export's decision,
+   published in this table. */
+var sweeps=ms.map(function(m){return table[m.id];});
+var ids=ms.map(function(m){return m.id;});
+var missing=ids.filter(function(_,j){return !sweeps[j];});
+if(missing.length){console.warn("@replay: `"+control+"` does not move this figure: no data shipped for "+missing.join(", "));return;}
+var domain=sweeps[0].domain||[];
+if(!sweeps.every(function(s){return R.sameDomain(s.domain||[],domain);})){
+console.warn("@replay: `"+control+"` does not move this figure: its marks were exported at different positions ("+ids.join(", ")+")");return;}
+/* A sweep whose payload rode INLINE rather than in a binary asset is ready at once. Prose is the case:
+   a position is a few short strings, and a fetch + decode + narrowing step exists to move megabytes. */
+Promise.all(sweeps.map(function(s){return Array.isArray(s.values)?s.values:Slate.asset(s.asset);}))
+.then(function(data){
+/* `scope.live()` false ⇒ a docs page has since rewired this notebook over a new set of cells; the
+   listeners from before stay attached but do nothing. */
+var run=function(src){if(scope&&scope.live&&!scope.live())return;var key=R.read(src);var i=R.index(domain,key);if(i<0)return;
+/* A control surfaced beside several figures renders once per cell. Push the mover's state onto its
+   copies, or the reader drags one strip and the others sit there stating something false. */
+hosts.forEach(function(h){if(h!==src)R.mirror(h,key);R.paint(h);R.relabel(h,key);});
+ms.forEach(function(m,j){var s=sweeps[j];apply(Array.isArray(s.values)?s.values[i]:R.slice(data[j],s,i),m,i);});};
+hosts.forEach(function(h){R.listen(h,function(){run(h);});});
+/* Every exported control renders DISABLED, because one that moves without changing anything reads as
+   a broken page. Enabling here, and only here, means a control is live exactly when the data for every
+   mark it drives has arrived. */
+hosts.forEach(function(h){R.enable(h,true);});
+/* Apply the export-time position ONCE. A figure is already drawn at it, so this repaints the same
+   numbers, but a replayed TABLE is written with the UNION of every position (that is what the order and
+   the mask index into), so until this ran the reader saw every row and every column any position can
+   show. */
+run(hosts[0]);})
+.catch(function(e){console.warn("@replay: `"+control+"` does not move this figure: its data did not load ("+ids.join(", ")+")",e);});});}
+};
+Slate.assetUrl=function(path){var a=window.__slateAssets[path];if(!a)return path;
+if(a.data!==undefined)return "data:"+(a.mime||"application/octet-stream")+";base64,"+a.data;return a.url||path;};
+
+/* `document.currentScript` is null for a script inside a shadow root, so the docs embed names the
+   script it is running in `Slate._currentScript` while it runs it. */
+Slate.runFragment=function(scriptEl,fn){scriptEl=scriptEl||Slate._currentScript;var root=scriptEl&&scriptEl.parentElement;
+var echo=function(){var g=root&&root.querySelector(".weblog");if(root&&!g){g=document.createElement("pre");g.className="weblog";root.appendChild(g);}
+var line=Array.prototype.map.call(arguments,function(a){return typeof a==="string"?a:(function(){try{return JSON.stringify(a);}catch(_){return String(a);}})();}).join(" ");
+if(g)g.textContent+=line+"\n";try{console.log.apply(console,arguments);}catch(_){}};
+Promise.resolve().then(function(){return fn(root,echo);}).catch(function(e){console.error(e);
+try{var b=document.createElement("pre");b.className="web-err";b.textContent="⚠ "+((e&&e.stack)||e);(root||document.body).appendChild(b);}catch(_){}});};
+Object.assign(window.__slateAssets,{"data/demo-real-b47b5535.mp4":{"bytes":2093772,"cell":"video_asset","created":1.796022319620934e9,"mime":"video/mp4","name":"demo-real.mp4","path":"data/demo-real-b47b5535.mp4","sha":"693dcba623cd1dfb","url":"data/demo-real-b47b5535.mp4"}});</script><article class="export"><nav class="exp-topnav"><a href="../">← Home</a></nav><header class="exp-titleblock"><h1 class="exp-title">LeadPulse</h1><div class="exp-subtitle">One clean sheet of leads. Every duplicate caught.</div><div class="exp-byline">A walkthrough for sales, ops and engineering · every company on this page is made up</div></header><section class="exp-code"><div class="exp-out"></div></section><section class="exp-md"><p>LeadPulse takes lead lists from scrapers, web forms and CRMs, works out which entries are the same company, and keeps <strong>one tidy Google Sheet</strong> up to date. Your team gets a <strong>Slack alert the first time a company shows up</strong>, and never a second time.</p>
+<p><strong>Messy lead lists → LeadPulse → Google Sheet + Slack alert</strong></p>
+<p>In the recording below, <strong>9 records</strong> went in, <strong>4 duplicates</strong> were caught, and the sheet ended with <strong>5 rows</strong> and <strong>5 Slack alerts</strong>. Everything in it is real: a real Google Sheet, a real Slack channel and the real LeadPulse API. Only the companies are invented.</p>
+</section><section class="exp-code"><div class="exp-out"><div class="dispwrap"><div class="disp html"><style>.lp-video { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.lp-video video { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; display: block; background: rgba(100,116,139,.15); }
+.lp-video figcaption { font-size: 0.85rem; opacity: 0.75; }
+</style><figure class="lp-video"><video controls muted playsinline preload="metadata"></video><figcaption>Real screen recording, 67 seconds. LeadPulse runs in the terminal (bottom left), alerts arrive in Slack (top left) and rows fill the Google Sheet (right).</figcaption></figure>
+<script>{
+Slate.runFragment(document.currentScript, async function(root, echo){
+const v = root.querySelector("video");
+const data = await Slate.asset("data/demo-real-b47b5535.mp4");
+const bytes = data instanceof ArrayBuffer ? data : (data.buffer || data.data || data);
+v.src = URL.createObjectURL(new Blob([bytes], {type: "video/mp4"}));
+
+});
+}</script></div></div></div></section><section class="exp-md"><h2>The same company keeps turning up</h2>
+<div class="columns">
+<div class="column" style="flex:0 1 33%;max-width:33%">
+<p><strong>Listed three ways.</strong> A brokerage appears under its full name, its downtown office, and a link with tracking tags. To a spreadsheet those are three different companies.</p>
+</div>
+<div class="column" style="flex:0 1 33%;max-width:33%">
+<p><strong>Contacted twice.</strong> Two reps email the same broker from two rows. The broker notices, and your sending reputation suffers.</p>
+</div>
+<div class="column" style="flex:0 1 33%;max-width:33%">
+<p><strong>Details scattered.</strong> One listing has the phone number, another has the email. Nobody merges them, so every row is missing something.</p>
+</div>
+</div>
+</section><section class="exp-code"><div class="exp-out"></div></section><section class="exp-code"><div class="exp-out"><div class="val"><pre>&quot;b24021f3d4524cb0&quot;</pre></div></div></section><section class="exp-code"><div class="exp-out"></div></section><section class="exp-md"><h2>Watch it work, one record at a time</h2>
+<p>Below, two days of lead lists (<span class="ival" data-i="0">6</span> records, then <span class="ival" data-i="1">3</span>) go through LeadPulse's matching rules, computed in Julia in this notebook. They end the same way the recorded run did: <strong><span class="ival" data-i="2">9</span> records in, <span class="ival" data-i="3">4</span> duplicates caught, <span class="ival" data-i="4">5</span> sheet rows and <span class="ival" data-i="5">5</span> Slack alerts</strong>.</p>
+<p>Day 1 is already processed. Press <strong>Run day 2</strong> to feed in the next day's list, <strong>Start over</strong> to watch from the beginning, or drag the slider to jump to any record. For each record you'll see what LeadPulse decided and why, what happened to the Google Sheet, and whether Slack got an alert.</p>
+</section><section class="exp-code"><div class="exp-out"><div class="dispwrap"><div class="disp html"><style>.lp { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg2); color: var(--text); font-size: 14px; line-height: 1.45; }
+.lp h4 { margin: 0; font: 600 11px/1.2 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.lp-hint { text-transform: none; letter-spacing: 0; font: 400 12px/1.2 inherit; }
+.lp-bar { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--bg3); border-bottom: 1px solid var(--border); }
+.lp-ctl { display: flex; gap: 8px; flex-wrap: wrap; }
+.lp-btn { font: 500 13px/1 inherit; padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer; }
+.lp-btn:hover:not(:disabled) { border-color: var(--accent); }
+.lp-btn:focus-visible, .lp-scrub input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lp-primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.lp-btn:disabled { opacity: .45; cursor: not-allowed; }
+.lp-scrub { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--dim); }
+.lp-scrub input { accent-color: var(--accent); width: 140px; }
+.lp-scrub output { font: 500 13px ui-monospace, monospace; color: var(--text); min-width: 2.5ch; }
+.lp-count { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 12px; color: var(--dim); }
+.lp-count b { font: 600 15px ui-monospace, monospace; color: var(--strong); margin-right: 4px; font-variant-numeric: tabular-nums; }
+.lp-count .dup b { color: var(--gold); }
+.lp-grid { display: grid; grid-template-columns: minmax(0,5fr) minmax(0,7fr); }
+.lp-lower { grid-template-columns: minmax(0,7fr) minmax(0,5fr); border-top: 1px solid var(--border); }
+.lp-pane { min-width: 0; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.lp-pane + .lp-pane { border-left: 1px solid var(--border); }
+.lp-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lp-feed li { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 10px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; }
+.lp-feed li.cur { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.lp-feed li.wait { opacity: .55; }
+.lp-day { font: 500 11px/1.7 ui-monospace, monospace; color: var(--dim); }
+.lp-nm { font-weight: 600; overflow-wrap: anywhere; }
+.lp-raw { display: block; font: 12px/1.4 ui-monospace, monospace; color: var(--dim); overflow-wrap: anywhere; }
+.lp-chip { font: 600 10.5px/1 ui-monospace, monospace; padding: 4px 7px; border-radius: 999px; white-space: nowrap; align-self: start; border: 1px solid currentColor; }
+.lp-chip.new { color: var(--green); } .lp-chip.dup { color: var(--gold); } .lp-chip.wait { color: var(--dim); } .lp-chip.ok { color: var(--accent); } .lp-chip.skip { color: var(--dim); }
+.lp-syn { font: 600 9.5px/1 ui-monospace, monospace; color: var(--gold); border: 1px solid currentColor; padding: 2px 4px; border-radius: 4px; margin-right: 6px; vertical-align: 1px; }
+.lp-decision { border-radius: 10px; padding: 16px; background: var(--bg3); border: 1px solid var(--border); border-left-width: 4px; display: flex; flex-direction: column; gap: 9px; min-height: 190px; }
+.lp-decision.new { border-left-color: var(--green); } .lp-decision.dup { border-left-color: var(--gold); }
+.lp-verdict { font: 700 22px/1.15 inherit; color: var(--strong); }
+.lp-decision.new .lp-verdict { color: var(--green); } .lp-decision.dup .lp-verdict { color: var(--gold); }
+.lp-decision p { margin: 0; }
+.lp-decision ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--dim); }
+.lp-key { font: 12px/1.5 ui-monospace, monospace; color: var(--dim); overflow-wrap: anywhere; }
+.lp-key b { color: var(--text); font-weight: 500; }
+.lp-out { display: flex; gap: 6px; flex-wrap: wrap; }
+.lp-sheet, .lp-slack { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--bg); }
+.lp-sheet-top, .lp-slack-top { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--border); font-weight: 600; font-size: 13px; }
+.lp-sheet-top i { width: 12px; height: 16px; border-radius: 2px; background: var(--green); }
+.lp-slack-top::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--purple); }
+.lp-scroll { overflow-x: auto; }
+.lp-sheet table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.lp-sheet th, .lp-sheet td { border: 1px solid var(--border); padding: 5px 8px; text-align: left; white-space: nowrap; }
+.lp-sheet th { background: var(--bg3); color: var(--dim); font-weight: 600; }
+.lp-sheet .rn { width: 30px; text-align: center; color: var(--dim); background: var(--bg3); }
+.lp-sheet td.c { text-align: center; font-family: ui-monospace, monospace; }
+.lp-sheet td.k { font-family: ui-monospace, monospace; color: var(--dim); }
+.lp-sheet tr.empty td { height: 26px; }
+.lp-sheet tr.fnew td:not(.rn) { animation: lpNew 1.8s ease-out; } .lp-sheet tr.fupd td:not(.rn) { animation: lpUpd 1.8s ease-out; }
+@keyframes lpNew { from { background: color-mix(in srgb, var(--green) 35%, transparent); } to { background: transparent; } }
+@keyframes lpUpd { from { background: color-mix(in srgb, var(--gold) 35%, transparent); } to { background: transparent; } }
+.lp-msgs { display: flex; flex-direction: column; gap: 12px; padding: 12px; max-height: 330px; overflow-y: auto; }
+.lp-msg { display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 10px; font-size: 13px; }
+.lp-msg.fresh { animation: lpIn .5s ease-out; }
+@keyframes lpIn { from { opacity: .2; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.lp-av { width: 28px; height: 28px; border-radius: 6px; background: var(--purple); }
+.lp-who { font-weight: 700; } .lp-who small { font: 500 10px ui-monospace, monospace; color: var(--dim); border: 1px solid var(--border); padding: 1px 4px; border-radius: 3px; margin-left: 5px; }
+.lp-ttl { font-weight: 600; overflow-wrap: anywhere; }
+.lp-msg dl { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 2px 12px; margin: 4px 0 0; }
+.lp-msg dt { font-weight: 600; color: var(--dim); } .lp-msg dd { margin: 0 0 3px; overflow-wrap: anywhere; }
+.lp-empty { color: var(--dim); font-size: 13px; }
+@media (max-width: 760px) { .lp-grid, .lp-lower { grid-template-columns: minmax(0,1fr); } .lp-pane + .lp-pane { border-left: 0; border-top: 1px solid var(--border); } }
+@media (prefers-reduced-motion: reduce) { .lp *, .lp *::before { animation: none !important; } }
+</style><div class="lp">
+  <div class="lp-bar">
+    <div class="lp-ctl">
+      <button type="button" class="lp-btn lp-primary" data-act="day2">Run day 2</button>
+      <button type="button" class="lp-btn" data-act="restart">Start over</button>
+      <button type="button" class="lp-btn" data-act="next">Next record</button>
+    </div>
+    <label class="lp-scrub">Records processed <input type="range" min="0" step="1"> <output></output></label>
+    <div class="lp-count" aria-live="polite"></div>
+  </div>
+  <div class="lp-grid">
+    <section class="lp-pane"><h4>Incoming records</h4><ol class="lp-feed"></ol></section>
+    <section class="lp-pane"><h4>What LeadPulse decided</h4><div class="lp-decision" aria-live="polite"></div></section>
+  </div>
+  <div class="lp-grid lp-lower">
+    <section class="lp-pane"><h4>Google Sheet <span class="lp-hint">green = row added, gold = row updated</span></h4>
+      <div class="lp-sheet"><div class="lp-sheet-top"><i></i>B2B Real Estate Agencies - Clean Leads</div><div class="lp-scroll"><table></table></div></div></section>
+    <section class="lp-pane"><h4>Slack <span class="lp-hint">one alert per new company</span></h4>
+      <div class="lp-slack"><div class="lp-slack-top"># all-leadpulse</div><div class="lp-msgs"></div></div></section>
+  </div>
+</div><script>{
+Slate.runFragment(document.currentScript, async function(root, echo){
+const STEPS = [{"decision":{"row":2,"times_seen":1,"day":1,"cleanups":[],"key":"21e1403cac40b14c","input":{"name":"[SYNTHETIC] Northgate Commercial Partners LLC","category":"Synthetic demo record","website":"https://www.northgate-commercial.example.com","phone":"(512) 555-0101","email":"hello@northgate-commercial.example.com","address":"100 Example Ave, Suite 1","city":"Austin","state":"TX","zip_code":"78701","rating":4.8,"review_count":31},"kind":"new","rule":"website","shown":"northgate-commercial.example.com","company":"Northgate Commercial Partners LLC","filled":[]},"alerts":[{"rating":4.8,"times_seen":1,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"}],"sheet":[{"rating":4.8,"times_seen":1,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"}]},{"decision":{"row":3,"times_seen":1,"day":1,"cleanups":[],"key":"6f8786c5b01d1b77","input":{"name":"[SYNTHETIC] Barton Creek Industrial Brokers","category":"Synthetic demo record","website":"https://bartoncreek-industrial.example.com","phone":"512-555-0102","city":"Austin","state":"TX","zip_code":"78704","rating":4.6,"review_count":12},"kind":"new","rule":"website","shown":"bartoncreek-industrial.example.com","company":"Barton Creek Industrial Brokers","filled":[]},"alerts":[{"rating":4.8,"times_seen":1,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":1,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":null,"reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":null,"phone":"(512) 555-0102"}],"sheet":[{"rating":4.8,"times_seen":1,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":1,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":null,"reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":null,"phone":"(512) 555-0102"}]},{"decision":{"row":4,"times_seen":1,"day":1,"cleanups":[],"key":"cfe9565ccc52cc5d","input":{"name":"[SYNTHETIC] Riverside Office Advisors Inc","category":"Synthetic demo record","website":"https://riverside-office.example.com","phone":"(512) 555-0103","city":"Austin","state":"TX","zip_code":"78702"},"kind":"new","rule":"website","shown":"riverside-office.example.com","company":"Riverside Office Advisors Inc","filled":[]},"alerts":[{"rating":4.8,"times_seen":1,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":1,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":null,"reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":null,"phone":"(512) 555-0102"},{"rating":null,"times_seen":1,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":null,"phone":"(512) 555-0103"}],"sheet":[{"rating":4.8,"times_seen":1,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":1,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":null,"reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":null,"phone":"(512) 555-0102"},{"rating":null,"times_seen":1,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":null,"phone":"(512) 555-0103"}]},{"decision":{"row":5,"times_seen":1,"day":1,"cleanups":[],"key":"b7fd3909f6d4cfe6","input":{"name":"[SYNTHETIC] Mesa Retail Realty Group","category":"Synthetic demo record","website":"https://mesa-retail.example.com","phone":"+1 512 555 0104","email":"leasing@mesa-retail.example.com","city":"Austin","state":"TX","zip_code":"78745","rating":4.9,"review_count":54},"kind":"new","rule":"website","shown":"mesa-retail.example.com","company":"Mesa Retail Realty Group","filled":[]},"alerts":[{"rating":4.8,"times_seen":1,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":1,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":null,"reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":null,"phone":"(512) 555-0102"},{"rating":null,"times_seen":1,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":null,"phone":"(512) 555-0103"},{"rating":4.9,"times_seen":1,"row":5,"name":"[SYNTHETIC] Mesa Retail Realty Group","linkedin":null,"reviews":54,"key":"b7fd3909f6d4cfe6","domain":"mesa-retail.example.com","email":"leasing@mesa-retail.example.com","phone":"(512) 555-0104"}],"sheet":[{"rating":4.8,"times_seen":1,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":1,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":null,"reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":null,"phone":"(512) 555-0102"},{"rating":null,"times_seen":1,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":null,"phone":"(512) 555-0103"},{"rating":4.9,"times_seen":1,"row":5,"name":"[SYNTHETIC] Mesa Retail Realty Group","linkedin":null,"reviews":54,"key":"b7fd3909f6d4cfe6","domain":"mesa-retail.example.com","email":"leasing@mesa-retail.example.com","phone":"(512) 555-0104"}]},{"decision":{"row":2,"times_seen":2,"day":1,"cleanups":["ignored tracking tags \"?utm_source=directory&utm_medium=f…\""],"key":"21e1403cac40b14c","input":{"name":"[SYNTHETIC] Northgate Commercial Partners (Downtown Office)","category":"Synthetic demo record","website":"https://northgate-commercial.example.com/?utm_source=directory&utm_medium=featured","phone":"512.555.0101","city":"Austin","state":"TX"},"kind":"duplicate","rule":"website","shown":"northgate-commercial.example.com","company":"Northgate Commercial Partners LLC","filled":[]},"alerts":[{"rating":4.8,"times_seen":1,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":1,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":null,"reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":null,"phone":"(512) 555-0102"},{"rating":null,"times_seen":1,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":null,"phone":"(512) 555-0103"},{"rating":4.9,"times_seen":1,"row":5,"name":"[SYNTHETIC] Mesa Retail Realty Group","linkedin":null,"reviews":54,"key":"b7fd3909f6d4cfe6","domain":"mesa-retail.example.com","email":"leasing@mesa-retail.example.com","phone":"(512) 555-0104"}],"sheet":[{"rating":4.8,"times_seen":2,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":1,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":null,"reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":null,"phone":"(512) 555-0102"},{"rating":null,"times_seen":1,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":null,"phone":"(512) 555-0103"},{"rating":4.9,"times_seen":1,"row":5,"name":"[SYNTHETIC] Mesa Retail Realty Group","linkedin":null,"reviews":54,"key":"b7fd3909f6d4cfe6","domain":"mesa-retail.example.com","email":"leasing@mesa-retail.example.com","phone":"(512) 555-0104"}]},{"decision":{"row":4,"times_seen":2,"day":1,"cleanups":["treated http the same as https","ignored the page path \"/contact\""],"key":"cfe9565ccc52cc5d","input":{"name":"[SYNTHETIC] Riverside Office Advisors","category":"Synthetic demo record","website":"http://riverside-office.example.com/contact","email":"team@riverside-office.example.com","city":"Austin","state":"TX"},"kind":"duplicate","rule":"website","shown":"riverside-office.example.com","company":"Riverside Office Advisors Inc","filled":["email"]},"alerts":[{"rating":4.8,"times_seen":1,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":1,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":null,"reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":null,"phone":"(512) 555-0102"},{"rating":null,"times_seen":1,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":null,"phone":"(512) 555-0103"},{"rating":4.9,"times_seen":1,"row":5,"name":"[SYNTHETIC] Mesa Retail Realty Group","linkedin":null,"reviews":54,"key":"b7fd3909f6d4cfe6","domain":"mesa-retail.example.com","email":"leasing@mesa-retail.example.com","phone":"(512) 555-0104"}],"sheet":[{"rating":4.8,"times_seen":2,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":1,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":null,"reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":null,"phone":"(512) 555-0102"},{"rating":null,"times_seen":2,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":"team@riverside-office.example.com","phone":"(512) 555-0103"},{"rating":4.9,"times_seen":1,"row":5,"name":"[SYNTHETIC] Mesa Retail Realty Group","linkedin":null,"reviews":54,"key":"b7fd3909f6d4cfe6","domain":"mesa-retail.example.com","email":"leasing@mesa-retail.example.com","phone":"(512) 555-0104"}]},{"decision":{"row":3,"times_seen":2,"day":2,"cleanups":["dropped \"www.\"","ignored the page path \"/about\""],"key":"6f8786c5b01d1b77","input":{"name":"[SYNTHETIC] Barton Creek Industrial Brokers","category":"Synthetic demo record","website":"https://www.bartoncreek-industrial.example.com/about","email":"deals@bartoncreek-industrial.example.com","social_linkedin":"https://www.linkedin.com/company/example","city":"Austin","state":"TX"},"kind":"duplicate","rule":"website","shown":"bartoncreek-industrial.example.com","company":"Barton Creek Industrial Brokers","filled":["email","LinkedIn page"]},"alerts":[{"rating":4.8,"times_seen":1,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":1,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":null,"reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":null,"phone":"(512) 555-0102"},{"rating":null,"times_seen":1,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":null,"phone":"(512) 555-0103"},{"rating":4.9,"times_seen":1,"row":5,"name":"[SYNTHETIC] Mesa Retail Realty Group","linkedin":null,"reviews":54,"key":"b7fd3909f6d4cfe6","domain":"mesa-retail.example.com","email":"leasing@mesa-retail.example.com","phone":"(512) 555-0104"}],"sheet":[{"rating":4.8,"times_seen":2,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":2,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":"https://www.linkedin.com/company/example","reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":"deals@bartoncreek-industrial.example.com","phone":"(512) 555-0102"},{"rating":null,"times_seen":2,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":"team@riverside-office.example.com","phone":"(512) 555-0103"},{"rating":4.9,"times_seen":1,"row":5,"name":"[SYNTHETIC] Mesa Retail Realty Group","linkedin":null,"reviews":54,"key":"b7fd3909f6d4cfe6","domain":"mesa-retail.example.com","email":"leasing@mesa-retail.example.com","phone":"(512) 555-0104"}]},{"decision":{"row":5,"times_seen":2,"day":2,"cleanups":[],"key":"b7fd3909f6d4cfe6","input":{"name":"[SYNTHETIC] Mesa Retail Realty Group","category":"Synthetic demo record","website":"https://mesa-retail.example.com","city":"Austin","state":"TX"},"kind":"duplicate","rule":"website","shown":"mesa-retail.example.com","company":"Mesa Retail Realty Group","filled":[]},"alerts":[{"rating":4.8,"times_seen":1,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":1,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":null,"reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":null,"phone":"(512) 555-0102"},{"rating":null,"times_seen":1,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":null,"phone":"(512) 555-0103"},{"rating":4.9,"times_seen":1,"row":5,"name":"[SYNTHETIC] Mesa Retail Realty Group","linkedin":null,"reviews":54,"key":"b7fd3909f6d4cfe6","domain":"mesa-retail.example.com","email":"leasing@mesa-retail.example.com","phone":"(512) 555-0104"}],"sheet":[{"rating":4.8,"times_seen":2,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":2,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":"https://www.linkedin.com/company/example","reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":"deals@bartoncreek-industrial.example.com","phone":"(512) 555-0102"},{"rating":null,"times_seen":2,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":"team@riverside-office.example.com","phone":"(512) 555-0103"},{"rating":4.9,"times_seen":2,"row":5,"name":"[SYNTHETIC] Mesa Retail Realty Group","linkedin":null,"reviews":54,"key":"b7fd3909f6d4cfe6","domain":"mesa-retail.example.com","email":"leasing@mesa-retail.example.com","phone":"(512) 555-0104"}]},{"decision":{"row":6,"times_seen":1,"day":2,"cleanups":[],"key":"b24021f3d4524cb0","input":{"name":"[SYNTHETIC] Pecan Street Land Co","category":"Synthetic demo record","website":"https://pecanstreet-land.example.com","phone":"(512) 555-0107","email":"info@pecanstreet-land.example.com","city":"Austin","state":"TX","zip_code":"78701","rating":4.7,"review_count":9},"kind":"new","rule":"website","shown":"pecanstreet-land.example.com","company":"Pecan Street Land Co","filled":[]},"alerts":[{"rating":4.8,"times_seen":1,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":1,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":null,"reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":null,"phone":"(512) 555-0102"},{"rating":null,"times_seen":1,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":null,"phone":"(512) 555-0103"},{"rating":4.9,"times_seen":1,"row":5,"name":"[SYNTHETIC] Mesa Retail Realty Group","linkedin":null,"reviews":54,"key":"b7fd3909f6d4cfe6","domain":"mesa-retail.example.com","email":"leasing@mesa-retail.example.com","phone":"(512) 555-0104"},{"rating":4.7,"times_seen":1,"row":6,"name":"[SYNTHETIC] Pecan Street Land Co","linkedin":null,"reviews":9,"key":"b24021f3d4524cb0","domain":"pecanstreet-land.example.com","email":"info@pecanstreet-land.example.com","phone":"(512) 555-0107"}],"sheet":[{"rating":4.8,"times_seen":2,"row":2,"name":"[SYNTHETIC] Northgate Commercial Partners LLC","linkedin":null,"reviews":31,"key":"21e1403cac40b14c","domain":"northgate-commercial.example.com","email":"hello@northgate-commercial.example.com","phone":"(512) 555-0101"},{"rating":4.6,"times_seen":2,"row":3,"name":"[SYNTHETIC] Barton Creek Industrial Brokers","linkedin":"https://www.linkedin.com/company/example","reviews":12,"key":"6f8786c5b01d1b77","domain":"bartoncreek-industrial.example.com","email":"deals@bartoncreek-industrial.example.com","phone":"(512) 555-0102"},{"rating":null,"times_seen":2,"row":4,"name":"[SYNTHETIC] Riverside Office Advisors Inc","linkedin":null,"reviews":0,"key":"cfe9565ccc52cc5d","domain":"riverside-office.example.com","email":"team@riverside-office.example.com","phone":"(512) 555-0103"},{"rating":4.9,"times_seen":2,"row":5,"name":"[SYNTHETIC] Mesa Retail Realty Group","linkedin":null,"reviews":54,"key":"b7fd3909f6d4cfe6","domain":"mesa-retail.example.com","email":"leasing@mesa-retail.example.com","phone":"(512) 555-0104"},{"rating":4.7,"times_seen":1,"row":6,"name":"[SYNTHETIC] Pecan Street Land Co","linkedin":null,"reviews":9,"key":"b24021f3d4524cb0","domain":"pecanstreet-land.example.com","email":"info@pecanstreet-land.example.com","phone":"(512) 555-0107"}]}];
+const DAY1 = 6;
+const PREFIX = "[SYNTHETIC] ";
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const STEP_MS = reduce ? 350 : 1400;
+const q = s => root.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const nm = n => n.startsWith(PREFIX) ? `<span class="lp-syn">SYNTHETIC</span>${esc(n.slice(PREFIX.length))}` : esc(n);
+
+let shown = DAY1;          // records processed so far; opens with day 1 done
+let limit = DAY1;          // records released so far (day 2 unlocks the rest)
+let animate = false;
+let timer = null;
+const slider = q(".lp-scrub input");
+slider.max = STEPS.length;
+
+function render() {
+  const s = shown ? STEPS[shown - 1] : null;
+  const d = s && s.decision;
+  // feed
+  q(".lp-feed").innerHTML = STEPS.slice(0, limit).map((st, i) => {
+    const r = st.decision.input, done = i < shown;
+    const chip = !done ? '<span class="lp-chip wait">waiting</span>' : st.decision.kind === "new" ? '<span class="lp-chip new">NEW</span>' : '<span class="lp-chip dup">DUPLICATE</span>';
+    const det = [r.website, r.phone, r.email].filter(Boolean).map(esc).join(" · ");
+    return `<li class="${i === shown - 1 ? "cur" : ""} ${done ? "" : "wait"}"><span class="lp-day">D${st.decision.day}</span><span><span class="lp-nm">${nm(r.name)}</span><span class="lp-raw">${det}</span></span>${chip}</li>`;
+  }).join("");
+  // decision
+  const box = q(".lp-decision");
+  box.className = "lp-decision" + (d ? (d.kind === "new" ? " new" : " dup") : "");
+  if (!d) {
+    box.innerHTML = '<span class="lp-verdict">Waiting for the first record</span><p class="lp-empty">Each record is cleaned up, compared with everything seen before, then written to the sheet and Slack.</p>';
+  } else {
+    const key = `<p class="lp-key">Matched on <b>${esc(d.rule)}</b>: ${esc(d.shown)}<br>Dedupe Key <b>${esc(d.key)}…</b></p>`;
+    box.innerHTML = d.kind === "new"
+      ? `<span class="lp-verdict">New company</span><p>No earlier listing has the ${esc(d.rule)} <b>${esc(d.shown)}</b>, so this is a company LeadPulse hasn't seen before.</p>${key}<div class="lp-out"><span class="lp-chip ok">Sheet: row ${d.row} added</span><span class="lp-chip ok">Slack: alert posted</span></div>`
+      : `<span class="lp-verdict">Duplicate of sheet row ${d.row}</span><p>This is <b>${esc(d.company)}</b> again. The ${esc(d.rule)} matches once the listing is cleaned up${d.cleanups.length ? ":" : "."}</p>${d.cleanups.length ? "<ul>" + d.cleanups.map(c => `<li>${esc(c)}</li>`).join("") + "</ul>" : ""}${d.filled.length ? `<p>New details picked up from this listing: <b>${esc(d.filled.join(", "))}</b>.</p>` : ""}${key}<div class="lp-out"><span class="lp-chip ok">Sheet: row ${d.row} updated, seen ${d.times_seen}×</span><span class="lp-chip skip">Slack: already alerted, skipped</span></div>`;
+  }
+  // sheet
+  const rows = s ? s.sheet : [];
+  let body = rows.map(r => {
+    const fl = animate && d && r.row === d.row ? (d.kind === "new" ? "fnew" : "fupd") : "";
+    return `<tr class="${fl}"><td class="rn">${r.row}</td><td>${nm(r.name)}</td><td>${esc(r.domain)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${r.linkedin ? "linkedin.com/company/…" : ""}</td><td class="c">${r.times_seen}</td><td class="k">${esc(r.key.slice(0, 10))}…</td></tr>`;
+  }).join("");
+  for (let i = rows.length; i < 6; i++) body += `<tr class="empty"><td class="rn">${i + 2}</td><td colspan="7"></td></tr>`;
+  q(".lp-sheet table").innerHTML = `<thead><tr><th class="rn">1</th><th>Business Name</th><th>Domain</th><th>Phone</th><th>Email</th><th>LinkedIn</th><th>Times Seen</th><th>Dedupe Key</th></tr></thead><tbody>${body}</tbody>`;
+  // slack
+  const alerts = s ? s.alerts : [];
+  const msgs = q(".lp-msgs");
+  msgs.innerHTML = alerts.length ? alerts.map((a, i) => {
+    const fresh = animate && d && d.kind === "new" && i === alerts.length - 1 ? " fresh" : "";
+    const rating = a.rating != null ? `${a.rating} (${a.reviews} reviews)` : "Not yet rated";
+    return `<div class="lp-msg${fresh}"><span class="lp-av"></span><div><div class="lp-who">LeadPulse Demo<small>APP</small></div><div class="lp-ttl">New Real Estate Lead: ${esc(a.name)}</div><dl><div><dt>Phone</dt><dd>${a.phone ? esc(a.phone) : "Not found"}</dd></div><div><dt>Email</dt><dd>${a.email ? esc(a.email) : "Not found"}</dd></div><div><dt>Website</dt><dd>${a.domain ? esc(a.domain) : "None"}</dd></div><div><dt>Reputation</dt><dd>${esc(rating)}</dd></div></dl></div></div>`;
+  }).join("") : '<p class="lp-empty">No alerts yet. The first new company will post here.</p>';
+  msgs.scrollTop = msgs.scrollHeight;
+  // counters + controls
+  const done = STEPS.slice(0, shown);
+  const dups = done.filter(x => x.decision.kind === "duplicate").length;
+  q(".lp-count").innerHTML = `<span><b>${shown}</b>records in</span><span class="dup"><b>${dups}</b>duplicates</span><span><b>${rows.length}</b>sheet rows</span><span><b>${alerts.length}</b>Slack alerts</span>`;
+  slider.value = shown; q(".lp-scrub output").textContent = `${shown}/${STEPS.length}`;
+  const playing = timer !== null;
+  root.querySelector('[data-act="day2"]').disabled = playing || limit >= STEPS.length;
+  root.querySelector('[data-act="next"]').disabled = playing || shown >= limit;
+  root.querySelector('[data-act="restart"]').disabled = playing;
+}
+
+function play() {
+  if (timer) return;
+  const tick = () => {
+    if (shown >= limit) { clearInterval(timer); timer = null; render(); return; }
+    shown += 1; animate = true; render();
+  };
+  timer = setInterval(tick, STEP_MS);
+  tick();
+}
+
+root.addEventListener("click", e => {
+  const act = e.target.closest("[data-act]")?.dataset.act;
+  if (!act) return;
+  if (act === "day2") { limit = STEPS.length; play(); }
+  if (act === "restart") { shown = 0; limit = DAY1; animate = false; render(); play(); }
+  if (act === "next" && shown < limit) { shown += 1; animate = true; render(); }
+});
+slider.addEventListener("input", () => {
+  shown = Number(slider.value); limit = Math.max(limit, shown); animate = false; render();
+});
+render();
+
+});
+}</script></div></div></div></section><section class="exp-md"><h2>How LeadPulse tells it's the same company</h2>
+<p>First it cleans each detail so small differences stop mattering. Then it compares listings in this order and uses the first rule it has enough information for.</p>
+<div class="columns">
+<div class="column" style="flex:0 1 33%;max-width:33%">
+<p><strong>1 · Same website</strong> <em>(checked first)</em></p>
+<p>The strongest signal. &quot;www&quot;, http versus https, page paths and tracking tags are ignored; only the company's web address counts.</p>
+</div>
+<div class="column" style="flex:0 1 33%;max-width:33%">
+<p><strong>2 · Same phone and name</strong> <em>(if there's no website)</em></p>
+<p>Phone numbers are rewritten into one format, and words like &quot;LLC&quot;, &quot;Inc&quot;, &quot;Group&quot; and &quot;Realty&quot; are dropped from the name.</p>
+</div>
+<div class="column" style="flex:0 1 33%;max-width:33%">
+<p><strong>3 · Same name and city</strong> <em>(last resort)</em></p>
+<p>With no website or phone, the cleaned name plus city and state decides, so offices with the same name in different cities stay separate.</p>
+</div>
+</div>
+<p>The table below runs real messy inputs through the cleanup functions this notebook uses.</p>
+</section><section class="exp-code"><div class="exp-out"></div><div class="exp-tblwrap"><div class="exp-tbltitle">Cleanup rules applied to real-world formats (synthetic values)</div><table class="exp-table"><thead><tr><th class="align-left">Detail</th><th class="align-left">Messy_input</th><th class="align-left">Cleaned_by_LeadPulse</th></tr></thead><tbody><tr><td class="align-left">Website</td><td class="align-left">https://northgate-commercial.example.com/?utm_source=directory&amp;utm_medium=featured</td><td class="align-left">northgate-commercial.example.com</td></tr><tr><td class="align-left">Website</td><td class="align-left">http://riverside-office.example.com/contact</td><td class="align-left">riverside-office.example.com</td></tr><tr><td class="align-left">Website</td><td class="align-left">https://www.bartoncreek-industrial.example.com/about</td><td class="align-left">bartoncreek-industrial.example.com</td></tr><tr><td class="align-left">Phone</td><td class="align-left">512.555.0101</td><td class="align-left">(512) 555-0101</td></tr><tr><td class="align-left">Phone</td><td class="align-left">+1 512 555 0104</td><td class="align-left">(512) 555-0104</td></tr><tr><td class="align-left">Phone</td><td class="align-left">(512) 555-0101 x12</td><td class="align-left">(512) 555-0101 ext 12</td></tr><tr><td class="align-left">Name</td><td class="align-left">Riverside Office Advisors Inc</td><td class="align-left">riverside office advisors</td></tr><tr><td class="align-left">Name</td><td class="align-left">Mesa Retail Realty Group</td><td class="align-left">mesa retail</td></tr><tr><td class="align-left">Name</td><td class="align-left">Summit Realty, LLC</td><td class="align-left">summit</td></tr></tbody></table></div></section><section class="exp-code"><div class="exp-ctls"><div class="exp-ctlcol"><label class="exp-ctl"><span class="exp-ctl-lbl">Try a website</span><span class="exp-ctl-frozen">https://WWW.Northgate-Commercial.example.com/contact?utm_medium=email</span></label></div><div class="exp-ctlcol"><label class="exp-ctl"><span class="exp-ctl-lbl">Try a phone number</span><span class="exp-ctl-frozen">+1 (512) 555-0101 x12</span></label></div></div><div class="exp-out"><div class="dispwrap"><div class="disp html"><div class="markdown"><p><strong>Website becomes:</strong> <code>northgate-commercial.example.com</code> &#40;dropped &quot;www.&quot;; ignored the page path &quot;/contact&quot;; ignored tracking tags &quot;?utm_medium&#61;email&quot;&#41;</p>
+<p><strong>Phone becomes:</strong> <code>&#40;512&#41; 555-0101 ext 12</code></p>
+</div></div></div></div></section><section class="exp-md"><h2>What you get</h2>
+<div class="columns">
+<div class="column" style="flex:0 1 33%;max-width:33%">
+<p><strong>A Google Sheet you can trust.</strong> One row per company. When a company shows up again, its row is updated with how often it has been seen, when it was last seen, and any email or LinkedIn page found since. New companies go at the bottom.</p>
+</div>
+<div class="column" style="flex:0 1 33%;max-width:33%">
+<p><strong>Slack alerts that mean something.</strong> A card for each new company with its phone, email, website and rating. Repeats never trigger a second card. If Slack was down when a company first appeared, the alert goes out the next time that company is seen.</p>
+</div>
+<div class="column" style="flex:0 1 33%;max-width:33%">
+<p><strong>A truthful delivery report.</strong> Every run reports what actually reached Google and Slack. If something didn't arrive, the report says so instead of claiming success.</p>
+</div>
+</div>
+<table><thead><tr><th align="left">The report says</th><th align="left">What it means</th></tr></thead><tbody><tr><td align="left"><strong>synced</strong> / <strong>delivered</strong></td><td align="left">Google Sheets or Slack confirmed it received the data.</td></tr><tr><td align="left"><strong>failed</strong></td><td align="left">The destination refused the data or couldn't be reached. The run is marked &quot;completed with errors&quot; and the reason is included.</td></tr><tr><td align="left"><strong>not configured</strong></td><td align="left">No Google or Slack connection is set up, so the data only went to a local backup file.</td></tr><tr><td align="left"><strong>skipped</strong></td><td align="left">Nothing needed sending, for example every company in the batch had already been announced.</td></tr></tbody></table>
+<h2>Your lead list isn't open to the internet</h2>
+<p>Every request for leads, stats or exports must carry a secret key. If nobody has set a key yet, LeadPulse refuses all requests rather than running unprotected. The first line of the recording shows this: a request without the key is turned away, and the same request with the key is accepted.</p>
+<p>Text scraped from websites is always stored as plain text, so a company name that looks like a spreadsheet formula can't run as one in your sheet or your CSV exports.</p>
+</section><section class="exp-md"><h2>For developers</h2>
+<p>Every endpoint except <code>/health</code> needs the <code>X-API-Key</code> header. With no key configured they return <code>503</code>; with a wrong or missing key, <code>401</code>. Sheet rows are matched on a <code>Dedupe Key</code> column, a SHA-256 of the matching rule's inputs (the same hash shown in the panel above), so repeat runs update rows in place.</p>
+<pre><code class="language-bash">curl -X POST http://localhost:8000/webhook/ingest \
+  -H &quot;Content-Type: application/json&quot; \
+  -H &quot;X-API-Key: $API_KEY&quot; \
+  -d '{&quot;name&quot;:&quot;[SYNTHETIC] Northgate Commercial Partners LLC&quot;,
+       &quot;website&quot;:&quot;https://www.northgate-commercial.example.com&quot;,
+       &quot;phone&quot;:&quot;(512) 555-0101&quot;,&quot;city&quot;:&quot;Austin&quot;,&quot;state&quot;:&quot;TX&quot;}'</code></pre>
+<pre><code class="language-json">{
+  &quot;is_new&quot;: true,
+  &quot;action&quot;: &quot;created&quot;,
+  &quot;times_seen&quot;: 1,
+  &quot;delivery&quot;: {
+    &quot;sheets&quot;: {&quot;status&quot;: &quot;synced&quot;, &quot;appended&quot;: 1, &quot;updated&quot;: 0, &quot;error&quot;: null},
+    &quot;slack&quot;:  {&quot;status&quot;: &quot;delivered&quot;, &quot;alerts&quot;: {&quot;delivered&quot;: 1, &quot;failed&quot;: 0, &quot;not_configured&quot;: 0},
+               &quot;already_notified&quot;: 0, &quot;errors&quot;: []}
+  }
+}</code></pre>
+<p>Scrape jobs start with <code>POST /webhook/trigger</code> and report the same <code>delivery</code> object on <code>GET /jobs/{id}</code>. Source: <a href="https://github.com/ShauryaAttreya37/leadpulse-pipeline">github.com/ShauryaAttreya37/leadpulse-pipeline</a>.</p>
+<h2>Terms on this page</h2>
+<table><thead><tr><th align="left">Term</th><th align="left">Meaning</th></tr></thead><tbody><tr><td align="left"><strong>Lead</strong></td><td align="left">A company your sales team might contact, with whatever details are known: name, website, phone, email.</td></tr><tr><td align="left"><strong>Duplicate</strong></td><td align="left">A second listing for a company LeadPulse already knows, even if it's spelled or formatted differently.</td></tr><tr><td align="left"><strong>Webhook</strong></td><td align="left">An address that another tool (a form, Zapier, a CRM) sends new leads to automatically.</td></tr><tr><td align="left"><strong>API key</strong></td><td align="left">A long secret password that tools include with every request. Without it, LeadPulse won't answer.</td></tr><tr><td align="left"><strong>Upsert</strong></td><td align="left">Update the row if the company is already in the sheet, add a row if it isn't. This is what keeps duplicate rows out.</td></tr><tr><td align="left"><strong>Synthetic data</strong></td><td align="left">Invented companies used for demos. Every name here starts with [SYNTHETIC], websites end in example.com and phone numbers use the fictional 555-01xx range.</td></tr></tbody></table></section></article><footer class="exp-ft"><a class="exp-ft-home" href="../">← Home</a><span class="exp-ft-credit">Published by <a href="https://kahliburke.github.io/KaimonSlate.jl/dev/" target="_blank" rel="noopener">Kaimon Slate</a></span></footer><script>(function(){
+function esc(s){s=String(s);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function enh(table){
+  var thead=table.tHead,tb=table.tBodies[0];if(!thead||!tb)return;
+  var ths=[].slice.call(thead.rows[0].cells),allRows=[].slice.call(tb.rows);
+  var wrap=table.closest('.exp-tblwrap')||table.parentNode;
+  var st={sort:-1,dir:1,filter:'',page:0,order:null,cols:null,pageSize:allRows.length>25?25:0};
+  var bar=document.createElement('div');bar.className='exp-tbl-bar';
+  var fi=document.createElement('input');fi.type='text';fi.placeholder='filter…';fi.className='exp-tbl-filter';
+  var info=document.createElement('span');info.className='exp-tbl-info';
+  var csv=document.createElement('button');csv.className='exp-tbl-csv';csv.textContent='⬇ CSV';
+  bar.appendChild(fi);bar.appendChild(info);bar.appendChild(csv);wrap.insertBefore(bar,table);
+  var pg=document.createElement('div');pg.className='exp-tbl-pg';
+  if(table.nextSibling)wrap.insertBefore(pg,table.nextSibling);else wrap.appendChild(pg);
+  ths.forEach(function(th){th.setAttribute('data-label',th.textContent);});
+  function val(tr,ci){var td=tr.cells[ci];if(!td)return '';var dv=td.getAttribute('data-v');return dv!==null?parseFloat(dv):td.textContent;}
+  function cmp(a,b){if(typeof a==='number'&&typeof b==='number')return a-b;return String(a).localeCompare(String(b),undefined,{numeric:true});}
+  /* `st.order` is the `@replay` hook: 1-based indices into the rows the page was written with, `0` for
+     "no row", naming which of them the control's current position shows and in what order. Every row is
+     already here, so a position is a re-selection of what the DOM holds — no fetch, no kernel. Null
+     until (and unless) a sweep for this table shipped, which is why an unreplayed table is unchanged. */
+  function view(){var f=st.filter.trim().toLowerCase();
+    var rows=st.order?st.order.reduce(function(a,j){if(j>0&&allRows[j-1])a.push(allRows[j-1]);return a;},[]):allRows;
+    rows=rows.filter(function(tr){return !f||[].some.call(tr.cells,function(td){return td.textContent.toLowerCase().indexOf(f)>=0;});});
+    if(st.sort>=0)rows=rows.slice().sort(function(x,y){return cmp(val(x,st.sort),val(y,st.sort))*st.dir;});
+    return rows;}
+  function render(){var rows=view(),total=rows.length,ps=st.pageSize||total,pages=Math.max(1,Math.ceil(total/ps));
+    if(st.page>pages-1)st.page=pages-1;if(st.page<0)st.page=0;var start=st.page*ps;
+    ths.forEach(function(th,ci){th.setAttribute('data-arr',st.sort===ci?(st.dir<0?' ▾':' ▴'):'');});
+    tb.innerHTML='';rows.slice(start,ps?start+ps:undefined).forEach(function(tr){tb.appendChild(tr);});
+    info.textContent=total?(start+1)+'–'+Math.min(start+ps,total)+' of '+total:'0';
+    pg.innerHTML='';
+    if(pages>1){var go=function(to){st.page=Math.max(0,Math.min(pages-1,to));render();};
+      var mk=function(t,to,d){var b=document.createElement('button');b.textContent=t;b.disabled=d;b.addEventListener('click',function(){go(to);});return b;};
+      pg.appendChild(mk('«',0,st.page<=0));pg.appendChild(mk('‹ prev',st.page-1,st.page<=0));
+      var s=document.createElement('span');s.className='exp-tbl-page';s.textContent='page '+(st.page+1)+' / '+pages;s.title='click to jump to a page';
+      s.addEventListener('click',function(){var inp=document.createElement('input');inp.type='number';inp.className='exp-tbl-goto';inp.min=1;inp.max=pages;inp.value=st.page+1;
+        s.replaceWith(inp);inp.focus();inp.select();
+        var commit=function(jump){inp.onblur=null;if(jump){var n=parseInt(inp.value,10);if(!isNaN(n)){go(n-1);return;}}render();};
+        inp.addEventListener('keydown',function(e){if(e.key==='Enter')commit(true);else if(e.key==='Escape')commit(false);});inp.onblur=function(){commit(true);};});
+      pg.appendChild(s);pg.appendChild(mk('next ›',st.page+1,st.page>=pages-1));pg.appendChild(mk('»',pages-1,st.page>=pages-1));}}
+  ths.forEach(function(th,ci){th.addEventListener('click',function(){if(st.sort===ci)st.dir=-st.dir;else{st.sort=ci;st.dir=1;}st.page=0;render();});});
+  fi.addEventListener('input',function(){st.filter=fi.value;st.page=0;render();});
+  /* Which columns the control's current position shows. Applied to the header and to EVERY row, not
+     just the page on screen, so paging or sorting cannot bring a hidden column back. A CSV taken from
+     a replayed table is the table the reader is looking at, so it drops them too. */
+  function shown(ci){return !st.cols||st.cols[ci];}
+  function applyCols(mask){
+    if(!mask||mask.length!==ths.length)return;
+    st.cols=mask;
+    ths.forEach(function(th,ci){th.hidden=!mask[ci];});
+    allRows.forEach(function(tr){[].forEach.call(tr.cells,function(td,ci){td.hidden=!mask[ci];});});}
+  csv.addEventListener('click',function(){var lines=[ths.filter(function(_,ci){return shown(ci);})
+      .map(function(th){return esc(th.getAttribute('data-label'));}).join(',')];
+    view().forEach(function(tr){lines.push([].filter.call(tr.cells,function(_,ci){return shown(ci);})
+      .map(function(td){return esc(td.textContent);}).join(','));});
+    var blob=new Blob([lines.join('\n')],{type:'text/csv'}),u=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=u;a.download='table.csv';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(u);});
+  /* A replayed table publishes the ONE thing its control needs: take a position and redraw. Keyed by
+     the mark id, which is what `Slate.replay.wire` has in hand. `st` is closed over, so the reader's
+     filter, sort and page survive a move of the control — the position changes which rows exist, not
+     what the reader was looking at. Page reset because the new position may be shorter.
+
+     A position's slice is its row ORDER over the rows the page was written with, followed by its
+     column MASK over the headers. Split at the row count, which is what both sides count in: the
+     packer wrote (rows + columns) per position and the body here IS those rows. */
+  var rid=table.getAttribute('data-replay');
+  if(rid)(window.__slateTableReplay=window.__slateTableReplay||{})[rid]=
+    function(slice){var n=allRows.length;
+      st.order=[].slice.call(slice,0,n);
+      applyCols([].slice.call(slice,n));
+      st.page=0;render();};
+  render();
+}
+/* Per root, once per table: the docs embed calls this for each cell it mounts. */
+window._slateEnhanceTables=function(root){
+  [].forEach.call((root||document).querySelectorAll('table.exp-table'),function(t){
+    if(t._slateEnh)return;t._slateEnh=true;enh(t);});};
+window._slateEnhanceTables(document);
+})();// ── Image zoom ──────────────────────────────────────────────────────────────────
+// Zoom and pan for image outputs (`.disp.img`: a CairoMakie PNG or SVG, or any other image/* display).
+// Clicking a figure makes it active, as with a chart under the scroll-zoom gate (settings.js): the
+// wheel then zooms around the cursor, a drag pans, and a double-click toggles between fit and a close
+// look. An inactive figure leaves the wheel to the page. The corner button opens the image in a
+// full-window view with the same controls.
+//
+// Self-contained, styles included, so a static export inlines this file unchanged. `slateImageView(src)`
+// opens the full-window view for any image source.
+(function () {
+  if (window.slateImageView) return;
+
+  const MAX = 16;                                   // times the fitted size
+  const STEP = 1.5;                                 // a button or key press
+  const CLOSE = 3;                                  // where a double-click on a fitted image goes
+
+  const css = `
+.izframe{position:relative;display:inline-block;width:fit-content;max-width:100%;overflow:hidden;line-height:0;
+  vertical-align:top;border-radius:4px;outline:none;touch-action:none}
+.izframe>img{transform-origin:0 0;cursor:zoom-in;user-select:none;-webkit-user-drag:none}
+.izframe:focus-within{box-shadow:0 0 0 2px var(--accent,#7aa2f7)}
+.izframe.izzoomed>img{cursor:grab}
+.izframe.izdrag>img{cursor:grabbing}
+.izbtn{position:absolute;display:flex;align-items:center;justify-content:center;height:24px;min-width:24px;padding:0 6px;
+  border:0;border-radius:5px;background:#000a;color:#fff;font:12px/1 system-ui,sans-serif;cursor:pointer;
+  opacity:0;transition:opacity .2s}
+.izbtn:hover{background:#000d}
+/* the buttons fade in only while the pointer is over the figure (or a keyboard has focused one of them) */
+.izframe:hover .izbtn,.izbtn:focus-visible{opacity:1}
+.izexp{top:6px;right:6px}
+.izpct{bottom:6px;left:6px;cursor:default}
+.izframe:not(.izzoomed) .izpct{display:none}
+.izview{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;
+  background:#000d;outline:none}
+.izview .izframe{box-shadow:0 8px 40px #000a;max-width:none}
+.izview .izframe:focus-within{box-shadow:0 8px 40px #000a}
+.izview .izframe>img{max-width:96vw;max-height:90vh;display:block;cursor:zoom-in}
+.izview .izframe.izzoomed>img{cursor:grab}
+.izview .izframe.izdrag>img{cursor:grabbing}
+.izbar{position:fixed;top:12px;right:14px;display:flex;gap:6px;z-index:2001}
+.izbar button{height:30px;min-width:30px;padding:0 10px;border:0;border-radius:6px;background:#fff2;color:#fff;
+  font:13px/1 system-ui,sans-serif;cursor:pointer}
+.izbar button:hover{background:#fff4}
+.izbar .izlvl{min-width:62px}
+`;
+  const style = document.createElement('style');
+  style.textContent = css;
+  (document.head || document.documentElement).appendChild(style);
+
+  // The settings' "Chart scroll-zoom" strength where the page has it; 0 turns wheel zoom off.
+  const wheelFactor = () => (typeof window.scrollZoomFactor === 'function' ? window.scrollZoomFactor() : 0.28);
+
+  // One zoomable frame: a box the size of the fitted image, clipping the scaled image. A gated frame
+  // takes the wheel only while it holds focus; the full-window view's always does.
+  function Zoom(frame, img, onChange, gated = true) {
+    let s = 1, tx = 0, ty = 0;
+    const size = () => [frame.clientWidth, frame.clientHeight];
+    function apply() {
+      const [w, h] = size();
+      s = Math.min(MAX, Math.max(1, s));
+      tx = Math.min(0, Math.max(w - w * s, tx));
+      ty = Math.min(0, Math.max(h - h * s, ty));
+      img.style.transform = s === 1 ? '' : `translate(${tx}px,${ty}px) scale(${s})`;
+      frame.classList.toggle('izzoomed', s > 1);
+      onChange && onChange(s);
+    }
+    // Scale by `k` keeping the point (px, py) of the frame where it is.
+    function zoomAt(k, px, py) {
+      const ns = Math.min(MAX, Math.max(1, s * k));
+      tx = px - (px - tx) * (ns / s);
+      ty = py - (py - ty) * (ns / s);
+      s = ns;
+      apply();
+    }
+    const center = k => { const [w, h] = size(); zoomAt(k, w / 2, h / 2); };
+    const reset = () => { s = 1; tx = 0; ty = 0; apply(); };
+    const local = e => { const r = frame.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+
+    frame.addEventListener('wheel', e => {
+      if (gated && !frame.matches(':focus-within')) return;  // inactive: the page scrolls
+      const f = gated ? wheelFactor() : (wheelFactor() || 0.28);
+      if (f <= 0) return;
+      e.preventDefault(); e.stopPropagation();
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+      const [px, py] = local(e);
+      zoomAt(Math.exp(-e.deltaY * unit * f * 0.01), px, py);
+    }, { passive: false });
+
+    // Drag pans a zoomed image. A press that does not move is a click, which the caller may want.
+    let drag = null;
+    img.draggable = false;
+    img.addEventListener('pointerdown', e => {
+      if (e.button !== 0) return;
+      frame.focus({ preventScroll: true });
+      if (s === 1) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx, ty, moved: false };
+      img.setPointerCapture(e.pointerId);
+      frame.classList.add('izdrag');
+      e.preventDefault();
+    });
+    img.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+      tx = drag.tx + dx; ty = drag.ty + dy;
+      apply();
+    });
+    const end = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      frame.classList.remove('izdrag');
+      frame._izDragged = drag.moved;
+      drag = null;
+    };
+    img.addEventListener('pointerup', end);
+    img.addEventListener('pointercancel', end);
+    img.addEventListener('dblclick', e => {
+      e.preventDefault();
+      if (s > 1) return reset();
+      const [px, py] = local(e);
+      zoomAt(CLOSE, px, py);
+    });
+    // Moving on from the figure ends the look: its ring and its zoom go. A press elsewhere is not
+    // always a focus change — the notebook's own handlers can keep focus where it was — so a press
+    // outside counts as leaving (see the listener below), and so does focus moving on by keyboard.
+    // Switching to another window is not leaving: the figure has focus again on return.
+    if (gated) {
+      frame._izLeave = () => {
+        reset();
+        if (frame.contains(document.activeElement)) document.activeElement.blur();
+      };
+      frame.addEventListener('focusout', () => setTimeout(() => {
+        if (s > 1 && document.hasFocus() && !frame.contains(document.activeElement)) reset();
+      }, 0));
+    }
+    // A resize changes the fitted size the offsets are measured against.
+    if (window.ResizeObserver) new ResizeObserver(() => s > 1 && apply()).observe(frame);
+    return { zoomIn: () => center(STEP), zoomOut: () => center(1 / STEP), reset,
+             to: k => center(k / s), scale: () => s };
+  }
+
+  const pct = s => Math.round(s * 100) + '%';
+
+  // Give an output image its frame, corner button and zoom on first contact.
+  function wire(img) {
+    if (img._iz || !img.closest('.disp.img') || img.closest('.izview, .scout')) return;   // a scratch thumbnail opens the view on click
+    const frame = document.createElement('span');
+    frame.className = 'izframe';
+    frame.tabIndex = -1;
+    // The frame takes the image's place in the layout: block or inline, centred or not, as it was.
+    const cs = getComputedStyle(img);
+    const ml = parseFloat(cs.marginLeft) || 0, mr = parseFloat(cs.marginRight) || 0;
+    frame.style.display = cs.display === 'block' ? 'block' : 'inline-block';
+    if (cs.display === 'block' && ml > 0 && Math.abs(ml - mr) < 1) frame.style.marginInline = 'auto';
+    // The image's width cap moves to the frame, which sizes to its content: left on the image, a cap
+    // the frame cannot see would make the frame the full column and the image sit at its left edge.
+    frame.style.maxWidth = cs.maxWidth === 'none' ? '100%' : cs.maxWidth;
+    img.style.maxWidth = '100%';
+    img.style.margin = '0';
+    img.parentNode.insertBefore(frame, img);
+    frame.appendChild(img);
+    const exp = document.createElement('button');
+    exp.className = 'izbtn izexp'; exp.type = 'button'; exp.title = 'Open full size'; exp.textContent = '⤢';
+    exp.addEventListener('click', e => {
+      e.stopPropagation();
+      open(img.currentSrc || img.src, img.alt, img.hasAttribute('data-vector') || undefined);
+    });
+    const lvl = document.createElement('span');
+    lvl.className = 'izbtn izpct';
+    frame.append(exp, lvl);
+    img._iz = Zoom(frame, img, s => { lvl.textContent = pct(s); });
+  }
+  document.addEventListener('pointerover', e => {
+    const img = e.target && e.target.closest ? e.target.closest('.disp.img img') : null;
+    img && wire(img);
+  }, true);
+  // A press outside an active or zoomed figure leaves it. Capture phase, so a handler that stops the
+  // event further down cannot keep the figure active. The full-window view is not "outside".
+  document.addEventListener('pointerdown', e => {
+    const t = e.target;
+    if (t && t.closest && t.closest('.izview')) return;
+    for (const f of document.querySelectorAll('.izframe.izzoomed, .izframe:focus-within')) {
+      if (f._izLeave && !f.contains(t)) f._izLeave();
+    }
+  }, true);
+
+  // ── Full-window view ──
+  let view = null, vz = null;
+  function close() {
+    if (!view) return;
+    view._cleanup && view._cleanup();
+    const back = view._back;
+    view.remove(); view = null; vz = null;
+    back && back.focus && back.focus({ preventScroll: true });
+  }
+  // `vector` (default: an SVG data URL) fits the image to the window, scaling up as well as down;
+  // a raster opens at its natural size, capped to the window.
+  function open(src, alt, vector = /^data:image\/svg\+xml/.test(src)) {
+    close();
+    view = document.createElement('div');
+    view.className = 'izview';
+    view.tabIndex = -1;
+    view.setAttribute('role', 'dialog');
+    view.setAttribute('aria-label', 'Image');
+    view.setAttribute('data-slate-keys', '');            // the notebook's command keys stay out (keymap.js)
+    view._back = document.activeElement;
+    view.innerHTML = '<span class="izframe" tabindex="-1"><img alt=""></span>' +
+      '<div class="izbar"><button type="button" data-a="out" title="Zoom out (−)">−</button>' +
+      '<button type="button" class="izlvl" data-a="fit" title="Fit (0)">100%</button>' +
+      '<button type="button" data-a="in" title="Zoom in (+)">+</button>' +
+      '<button type="button" data-a="one" title="Actual pixels (1)">1:1</button>' +
+      '<button type="button" data-a="close" title="Close (Esc)">✕</button></div>';
+    const frame = view.querySelector('.izframe'), img = frame.querySelector('img');
+    const lvl = view.querySelector('.izlvl');
+    img.alt = alt || '';
+    img.src = src;
+    if (vector) {
+      const fit = () => {
+        const w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) return;
+        img.style.width = Math.floor(w * Math.min(innerWidth * 0.96 / w, innerHeight * 0.9 / h)) + 'px';
+      };
+      img.complete ? fit() : img.addEventListener('load', fit, { once: true });
+      window.addEventListener('resize', fit);
+      view._cleanup = () => window.removeEventListener('resize', fit);
+    }
+    document.body.appendChild(view);
+    vz = Zoom(frame, img, s => { lvl.textContent = pct(s); }, false);
+    // The view is always active: a wheel anywhere on it zooms the image.
+    view.addEventListener('wheel', e => {
+      if (frame.contains(e.target)) return;
+      e.preventDefault();
+      frame.dispatchEvent(new WheelEvent('wheel', e));
+    }, { passive: false });
+    const actualPixels = () => img.naturalWidth && img.clientWidth && vz.to(img.naturalWidth / img.clientWidth);
+    view.querySelector('.izbar').addEventListener('click', e => {
+      const a = e.target.closest('button'); if (!a) return;
+      e.stopPropagation();
+      ({ out: vz.zoomOut, in: vz.zoomIn, fit: vz.reset, one: actualPixels, close })[a.dataset.a]();
+    });
+    // A click on the backdrop closes; one on the image does not, nor the end of a drag.
+    view.addEventListener('click', e => {
+      if (frame._izDragged) { frame._izDragged = false; return; }
+      if (!frame.contains(e.target)) close();
+    });
+    view.addEventListener('keydown', e => {
+      const k = e.key;
+      const act = k === 'Escape' ? close : (k === '+' || k === '=') ? vz.zoomIn : k === '-' ? vz.zoomOut :
+                  k === '0' ? vz.reset : k === '1' ? actualPixels : null;
+      if (!act) return;
+      e.preventDefault(); e.stopPropagation();
+      act();
+    });
+    frame.focus({ preventScroll: true });
+  }
+  window.slateImageView = open;
+})();
+// ── Copying typeset math ────────────────────────────────────────────────────────
+// A KaTeX formula is two trees: the visible HTML, one span per glyph, and a hidden MathML copy. A
+// plain copy takes the text of both, so a formula pastes as hundreds of one-glyph lines. When a
+// selection holds math, this puts each formula on the clipboard as its LaTeX source instead
+// (`$…$` inline, `$$…$$` on its own line for display math) and keeps a line break between blocks.
+//
+// Phantoms are dropped from the copied source: they only reserve space, which is how a document
+// aligns separately typeset equations with each other, and they hold copies of the visible rows.
+//
+// Self-contained, so a static export inlines this file unchanged. `slateCleanTex(tex)` is the pure
+// part, exposed for tests.
+(function () {
+  if (window.slateCleanTex) return;
+
+  // `\phantom{…}`, `\hphantom{…}` and `\vphantom{…}` removed, braces balanced; then any row of an
+  // alignment left holding nothing but `&` separators.
+  function cleanTex(tex) {
+    let out = '', i = 0;
+    const re = /\\[hv]?phantom\s*\{/g;
+    for (let m = re.exec(tex); m; m = re.exec(tex)) {
+      let depth = 1, j = m.index + m[0].length;
+      for (; j < tex.length && depth; j++) {
+        if (tex[j] === '\\') { j++; continue; }
+        if (tex[j] === '{') depth++;
+        else if (tex[j] === '}') depth--;
+      }
+      out += tex.slice(i, m.index);
+      i = re.lastIndex = j;
+    }
+    out += tex.slice(i);
+    const empty = /(\\begin\{[a-z]+\*?\}(?:\{[^}]*\})?|\\\\(?:\[[^\]]*\])?)\s*(?:&\s*)*\\\\(?:\[[^\]]*\])?/g;
+    return out.replace(empty, '$1').trim();
+  }
+  window.slateCleanTex = cleanTex;
+  if (typeof document === 'undefined') return;
+
+  // KaTeX draws a phantom's glyphs in transparent ink, but they are still text a selection paints,
+  // so selecting an aligned derivation lights up invisible copies of its other rows.
+  const css = document.createElement('style');
+  css.textContent = '.katex [style*="color: transparent"], .katex [style*="color: transparent"] * '
+                  + '{ -webkit-user-select: none; user-select: none; }';
+  document.head.appendChild(css);
+
+  const TEX = 'annotation[encoding="application/x-tex"]';
+  const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'NOSCRIPT']);
+  const BLOCK = new Set(['P', 'DIV', 'LI', 'UL', 'OL', 'DL', 'DT', 'DD', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+                         'TABLE', 'THEAD', 'TBODY', 'TR', 'PRE', 'BLOCKQUOTE', 'SECTION', 'FIGURE',
+                         'FIGCAPTION', 'DETAILS', 'SUMMARY', 'HR', 'BR']);
+
+  const formula = n => {
+    const e = n && (n.nodeType === 1 ? n : n.parentElement);
+    return e && e.closest ? (e.closest('.katex-display') || e.closest('.katex')) : null;
+  };
+
+  // A formula's LaTeX with its delimiters, or null when KaTeX left no source behind.
+  function source(k) {
+    const a = k.querySelector(TEX);
+    if (!a) return null;
+    const tex = cleanTex(a.textContent);
+    return k.classList.contains('katex-display') ? '$$' + tex + '$$' : '$' + tex + '$';
+  }
+
+  // The fragment as text: formulas already replaced, a newline at each block boundary.
+  function plain(root) {
+    let text = '';
+    const walk = n => {
+      if (n.nodeType === 3) { text += n.data; return; }
+      if (n.nodeType !== 1 && n.nodeType !== 11) return;
+      if (n.nodeType === 1 && SKIP.has(n.tagName)) return;
+      const block = n.nodeType === 1 && BLOCK.has(n.tagName);
+      if (block && text && !text.endsWith('\n')) text += '\n';
+      if (n.tagName === 'TD' || n.tagName === 'TH') { if (n.previousSibling) text += '\t'; }
+      n.childNodes.forEach(walk);
+      if (block && !text.endsWith('\n')) text += '\n';
+    };
+    walk(root);
+    return text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  document.addEventListener('copy', ev => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount || !ev.clipboardData) return;
+    const range = sel.getRangeAt(0).cloneRange();
+    const common = range.commonAncestorContainer;
+    const host = common.nodeType === 1 ? common : common.parentElement;
+    if (host && host.closest && host.closest('.cm-editor, input, textarea')) return;
+    // A selection that starts or ends inside a formula takes the whole formula.
+    const s = formula(range.startContainer), e = formula(range.endContainer);
+    if (s) range.setStartBefore(s);
+    if (e) range.setEndAfter(e);
+    const frag = range.cloneContents();
+    const ks = [...frag.querySelectorAll('.katex-display, .katex')].filter(k => !k.parentElement || !formula(k.parentElement));
+    if (!ks.length && !s && !e) return;
+    for (const k of ks) {
+      const tex = source(k);
+      if (tex !== null) k.replaceWith(document.createTextNode(tex));
+    }
+    const box = document.createElement('div');
+    box.appendChild(frag);
+    ev.clipboardData.setData('text/plain', plain(box));
+    ev.clipboardData.setData('text/html', box.innerHTML);
+    ev.preventDefault();
+  });
+})();
+window.addEventListener('load',function(){if(window.renderMathInElement)renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false}],ignoredClasses:['exp-src','exp-table'],throwOnError:false});});</script></body></html>
