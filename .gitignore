@@ -14,11 +14,13 @@ data/*.db-wal
 data/*.db-shm
 data/*.csv
 data/*.log
+data/demo/
 
 # Environment & Credentials
 .env
 *.json
 !requirements.txt
+!demo/synthetic_leads.json
 !package.json
 service_account.json
 credentials.json

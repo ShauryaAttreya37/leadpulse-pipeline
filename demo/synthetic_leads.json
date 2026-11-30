@@ -1,0 +1,16 @@
+{
+  "_notice": "SYNTHETIC DEMO DATA. Every business, domain, phone number and email below is invented. Domains use the reserved example.com zone and phones use the 555-01xx fictional range.",
+  "run_1": [
+    {"name": "[SYNTHETIC] Northgate Commercial Partners LLC", "category": "Synthetic demo record", "website": "https://www.northgate-commercial.example.com", "phone": "(512) 555-0101", "email": "hello@northgate-commercial.example.com", "address": "100 Example Ave, Suite 1", "city": "Austin", "state": "TX", "zip_code": "78701", "rating": 4.8, "review_count": 31},
+    {"name": "[SYNTHETIC] Barton Creek Industrial Brokers", "category": "Synthetic demo record", "website": "https://bartoncreek-industrial.example.com", "phone": "512-555-0102", "city": "Austin", "state": "TX", "zip_code": "78704", "rating": 4.6, "review_count": 12},
+    {"name": "[SYNTHETIC] Riverside Office Advisors Inc", "category": "Synthetic demo record", "website": "https://riverside-office.example.com", "phone": "(512) 555-0103", "city": "Austin", "state": "TX", "zip_code": "78702"},
+    {"name": "[SYNTHETIC] Mesa Retail Realty Group", "category": "Synthetic demo record", "website": "https://mesa-retail.example.com", "phone": "+1 512 555 0104", "email": "leasing@mesa-retail.example.com", "city": "Austin", "state": "TX", "zip_code": "78745", "rating": 4.9, "review_count": 54},
+    {"name": "[SYNTHETIC] Northgate Commercial Partners (Downtown Office)", "category": "Synthetic demo record", "website": "https://northgate-commercial.example.com/?utm_source=directory&utm_medium=featured", "phone": "512.555.0101", "city": "Austin", "state": "TX"},
+    {"name": "[SYNTHETIC] Riverside Office Advisors", "category": "Synthetic demo record", "website": "http://riverside-office.example.com/contact", "email": "team@riverside-office.example.com", "city": "Austin", "state": "TX"}
+  ],
+  "run_2": [
+    {"name": "[SYNTHETIC] Barton Creek Industrial Brokers", "category": "Synthetic demo record", "website": "https://www.bartoncreek-industrial.example.com/about", "email": "deals@bartoncreek-industrial.example.com", "social_linkedin": "https://www.linkedin.com/company/example", "city": "Austin", "state": "TX"},
+    {"name": "[SYNTHETIC] Mesa Retail Realty Group", "category": "Synthetic demo record", "website": "https://mesa-retail.example.com", "city": "Austin", "state": "TX"},
+    {"name": "[SYNTHETIC] Pecan Street Land Co", "category": "Synthetic demo record", "website": "https://pecanstreet-land.example.com", "phone": "(512) 555-0107", "email": "info@pecanstreet-land.example.com", "city": "Austin", "state": "TX", "zip_code": "78701", "rating": 4.7, "review_count": 9}
+  ]
+}
