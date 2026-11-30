@@ -15,9 +15,9 @@ async def test_health_endpoint():
 
 
 @pytest.mark.asyncio
-async def test_ingest_lead_webhook():
+async def test_ingest_lead_webhook(auth_headers):
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=auth_headers) as client:
         payload = {
             "name": "Caprock Commercial Real Estate",
             "category": "Land & Industrial",
@@ -43,9 +43,9 @@ async def test_ingest_lead_webhook():
 
 
 @pytest.mark.asyncio
-async def test_trigger_scraping_webhook_accepted():
+async def test_trigger_scraping_webhook_accepted(auth_headers):
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=auth_headers) as client:
         req_payload = {
             "query": "Commercial Real Estate",
             "location": "Austin, TX",
@@ -62,9 +62,9 @@ async def test_trigger_scraping_webhook_accepted():
 
 
 @pytest.mark.asyncio
-async def test_stats_and_leads_endpoints():
+async def test_stats_and_leads_endpoints(auth_headers):
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=auth_headers) as client:
         # Ingest a lead first so the isolated database has records
         payload = {
             "name": "Caprock Commercial Real Estate",

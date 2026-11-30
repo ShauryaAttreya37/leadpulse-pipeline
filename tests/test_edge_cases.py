@@ -127,21 +127,19 @@ def test_duplicate_enrichment_of_all_missing_fields(isolate_test_database):
 # ==============================================================================
 
 @pytest.mark.asyncio
-async def test_job_not_found_returns_404():
+async def test_job_not_found_returns_404(auth_headers):
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=auth_headers) as client:
         resp = await client.get("/jobs/non_existent_job_12345")
         assert resp.status_code == 404
         assert "not found" in resp.json()["detail"].lower()
 
 
 @pytest.mark.asyncio
-async def test_webhook_token_auth_edge_case():
+async def test_webhook_token_auth_edge_case(monkeypatch):
+    monkeypatch.setattr(settings, "API_KEY", "live_prod_api_key_999")
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        # Simulate API Key required
-        settings.API_KEY = "live_prod_api_key_999"
-
         payload = {
             "query": "Retail Brokerages",
             "location": "Dallas, TX",
@@ -177,14 +175,11 @@ async def test_webhook_token_auth_edge_case():
         )
         assert resp_compat.status_code == 202
 
-        # Reset key
-        settings.API_KEY = None
-
 
 @pytest.mark.asyncio
-async def test_ingest_validation_error():
+async def test_ingest_validation_error(auth_headers):
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=auth_headers) as client:
         # Missing required field 'name'
         invalid_payload = {
             "category": "Commercial Brokerage",
@@ -195,7 +190,7 @@ async def test_ingest_validation_error():
 
 
 @pytest.mark.asyncio
-async def test_csv_export_special_characters(isolate_test_database):
+async def test_csv_export_special_characters(isolate_test_database, auth_headers):
     """Verify CSV export correctly quotes fields with commas, quotes, and newlines."""
     special_lead = LeadBase(
         name='Apex & "Partners" Commercial, Inc.',
@@ -208,7 +203,7 @@ async def test_csv_export_special_characters(isolate_test_database):
     isolate_test_database.check_and_upsert(special_lead)
 
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as client:
+    async with AsyncClient(transport=transport, base_url="http://test", headers=auth_headers) as client:
         resp = await client.get("/leads/export/csv")
         assert resp.status_code == 200
         assert resp.headers["content-type"].startswith("text/csv")

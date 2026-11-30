@@ -59,7 +59,7 @@ class ScrapeJobResponse(BaseModel):
 
 class JobStatusResponse(BaseModel):
     job_id: str
-    status: str  # pending, running, completed, failed
+    status: str  # queued, running, completed, completed_with_errors, failed
     query: str
     location: str
     total_found: int = 0
@@ -68,6 +68,7 @@ class JobStatusResponse(BaseModel):
     duration_seconds: Optional[float] = None
     leads: List[LeadRecord] = []
     error: Optional[str] = None
+    delivery: Dict[str, Any] = Field(default_factory=dict, description="Per-destination delivery outcome (Sheets, Slack)")
     started_at: Optional[str] = None
     completed_at: Optional[str] = None
 

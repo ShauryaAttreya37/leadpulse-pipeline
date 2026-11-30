@@ -2,8 +2,13 @@
 # ==============================================================================
 # LeadPulse Webhook Trigger & API Helper Script
 # ==============================================================================
-BASE_URL="http://localhost:8000"
+BASE_URL="${BASE_URL:-http://localhost:8000}"
 API_KEY="${API_KEY:-${WEBHOOK_SECRET_TOKEN:-}}"
+if [ -z "$API_KEY" ]; then
+  echo "Set API_KEY (same value as in .env) before running: API_KEY=... $0" >&2
+  exit 1
+fi
+AUTH=(-H "X-API-Key: $API_KEY")
 
 echo "=== 1. Health Check ==="
 curl -s -X GET "$BASE_URL/health" | jq . || curl -s -X GET "$BASE_URL/health"
@@ -12,7 +17,7 @@ echo -e "\n"
 echo "=== 2. Triggering Autonomous Scraping Webhook (HTTP 202 Accepted Background Task) ==="
 JOB_RESP=$(curl -s -X POST "$BASE_URL/webhook/trigger" \
   -H "Content-Type: application/json" \
-  ${API_KEY:+-H "X-API-Key: $API_KEY"} \
+  "${AUTH[@]}" \
   -d '{
     "target": "real_estate",
     "query": "Commercial Real Estate Agencies",
@@ -31,13 +36,14 @@ if [ -n "$JOB_ID" ]; then
   echo "Waiting 6 seconds for scraper to run..."
   sleep 6
   echo "=== 3. Polling Job Status ==="
-  curl -s -X GET "$BASE_URL/jobs/$JOB_ID" | jq . || curl -s -X GET "$BASE_URL/jobs/$JOB_ID"
+  curl -s "${AUTH[@]}" "$BASE_URL/jobs/$JOB_ID" | jq . || curl -s "${AUTH[@]}" "$BASE_URL/jobs/$JOB_ID"
   echo -e "\n"
 fi
 
 echo "=== 4. Direct Webhook Ingest (e.g. from Zapier / Form) ==="
 curl -s -X POST "$BASE_URL/webhook/ingest" \
   -H "Content-Type: application/json" \
+  "${AUTH[@]}" \
   -d '{
     "name": "Hill Country Commercial Brokerage",
     "category": "Commercial Brokerage",
@@ -53,5 +59,5 @@ curl -s -X POST "$BASE_URL/webhook/ingest" \
 echo -e "\n"
 
 echo "=== 5. Fetching Real-Time Pipeline Stats ==="
-curl -s -X GET "$BASE_URL/stats" | jq . || curl -s -X GET "$BASE_URL/stats"
+curl -s "${AUTH[@]}" "$BASE_URL/stats" | jq . || curl -s "${AUTH[@]}" "$BASE_URL/stats"
 echo -e "\n"

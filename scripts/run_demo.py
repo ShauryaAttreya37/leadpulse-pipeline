@@ -25,6 +25,7 @@ from app.scraper import RealEstateScraper, PUBLIC_CRE_DIRECTORY_URL
 from app.deduper import LeadDeduper
 from app.integrations.google_sheets import GoogleSheetsClient
 from app.integrations.slack import SlackNotifier
+from app.main import sync_leads_to_sheets, notify_leads_on_slack
 from app.mock_server import mock_router
 import uvicorn
 from fastapi import FastAPI
@@ -105,19 +106,19 @@ async def run_pipeline_demo(use_mock: bool = False):
 
     print(f"\n  Summary: {len(new_leads)} Unique New Leads | {len(duplicate_leads)} Duplicates Filtered")
 
-    print("\n[Step 3/5] Pushing Clean Leads to Google Sheets API...")
-    if new_leads:
-        sheets_res = await sheets_client.push_leads(new_leads)
-        print(f"  ✓ {sheets_res.get('destination')}: Synced {sheets_res.get('count')} clean rows")
-        if "mirror_file" in sheets_res:
-            print(f"  ✓ Verified in local live mirror: {sheets_res['mirror_file']}")
+    print("\n[Step 3/5] Upserting Leads into Google Sheets...")
+    touched = list({lead.id: lead for lead in new_leads + duplicate_leads}.values())
+    sheets_res = await sync_leads_to_sheets(touched, deduper, sheets_client)
+    print(f"  {sheets_res['status'].upper()}: {sheets_res['destination']} "
+          f"({sheets_res['appended']} appended, {sheets_res['updated']} updated)")
+    if sheets_res.get("error"):
+        print(f"  ✗ {sheets_res['error']}")
 
     print("\n[Step 4/5] Dispatching Slack Block Kit Notifications...")
-    for lead in new_leads[:2]:
-        await slack_notifier.send_lead_alert(lead)
+    slack_res = await notify_leads_on_slack(touched, deduper, slack_notifier)
 
     total_duration = time.time() - start_time
-    await slack_notifier.send_summary(
+    summary = await slack_notifier.send_summary(
         query="Commercial Real Estate Agencies",
         location="Austin, TX",
         total_found=len(active_leads),
@@ -125,7 +126,7 @@ async def run_pipeline_demo(use_mock: bool = False):
         duplicates=len(duplicate_leads),
         duration=total_duration
     )
-    print(f"  ✓ Dispatched Slack notifications and pipeline summary")
+    print(f"  {slack_res['status'].upper()}: alerts {slack_res['alerts']}, summary {summary['status']}")
 
     print("\n[Step 5/5] Final Pipeline Metrics & Clean Lead Table:")
     print("=" * 80)
@@ -143,7 +144,7 @@ async def run_pipeline_demo(use_mock: bool = False):
     print(f"⚡ Deduplication Rate: {stats['deduplication_rate_percent']}%")
     print(f"⏱️ Total Execution:    {total_duration:.2f} seconds")
     print("=" * 80)
-    print("✅ DEMO COMPLETED SUCCESSFULLY!\n")
+    print("✅ DEMO FINISHED (see delivery statuses above)\n")
 
 
 def main():
