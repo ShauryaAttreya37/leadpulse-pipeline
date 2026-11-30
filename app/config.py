@@ -1,5 +1,7 @@
+import re
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import Optional
+from typing import List, Optional
 from pathlib import Path
 
 
@@ -37,8 +39,23 @@ class Settings(BaseSettings):
     
     # Webhook Security Header Authentication
     # Required in production: clients must pass header `X-API-Key: <API_KEY>`
+    # Webhook and lead-data endpoints fail closed (HTTP 503) until API_KEY is set.
     API_KEY: Optional[str] = None
     WEBHOOK_SECRET_TOKEN: Optional[str] = None  # Kept for backward compatibility
+    # Local development only: skips the API key check entirely. Never enable on a reachable host.
+    AUTH_DISABLED: bool = False
+
+    # Browser origins allowed to call the API (JSON list, e.g. ["https://dashboard.example.com"])
+    CORS_ALLOW_ORIGINS: List[str] = []
+
+    @field_validator("GOOGLE_SHEET_ID")
+    @classmethod
+    def extract_sheet_id(cls, value: Optional[str]) -> Optional[str]:
+        """Accepts a bare ID, 'ID/edit#gid=0', or a full Sheets URL, and keeps only the ID."""
+        if not value or not value.strip():
+            return None
+        match = re.search(r"/d/([A-Za-z0-9_-]+)", value) or re.match(r"\s*([A-Za-z0-9_-]+)", value)
+        return match.group(1) if match else value.strip()
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -157,6 +157,7 @@ class LeadDeduper:
         Checks if lead already exists.
         If NEW: Inserts lead, returns (LeadRecord, is_new=True).
         If DUPLICATE: Updates times_seen, last_seen_at, enriches missing fields, returns (LeadRecord, is_new=False).
+        A duplicate resets pushed_to_sheets, because its sheet row no longer reflects the stored record.
         """
         dedupe_key = self.generate_dedupe_key(lead)
         now_iso = datetime.now(timezone.utc).isoformat()
@@ -245,6 +246,7 @@ class LeadDeduper:
                 cursor.execute("""
                 UPDATE leads SET
                     times_seen = times_seen + 1,
+                    pushed_to_sheets = 0,
                     last_seen_at = ?,
                     email = ?,
                     phone = ?,
@@ -299,17 +301,24 @@ class LeadDeduper:
                     first_seen_at=row_dict["first_seen_at"],
                     last_seen_at=now_iso,
                     is_new=False,
-                    pushed_to_sheets=bool(row_dict["pushed_to_sheets"]),
+                    pushed_to_sheets=False,
                     pushed_to_slack=bool(row_dict["pushed_to_slack"])
                 )
                 return record, False
 
     def mark_synced(self, lead_id: int, sheets: bool = False, slack: bool = False):
+        self.mark_synced_many([lead_id], sheets=sheets, slack=slack)
+
+    def mark_synced_many(self, lead_ids: List[int], sheets: bool = False, slack: bool = False):
+        """Records confirmed deliveries. Call only after the destination accepted the data."""
+        if not lead_ids:
+            return
+        params = [(lead_id,) for lead_id in lead_ids]
         with self._get_connection() as conn:
             if sheets:
-                conn.execute("UPDATE leads SET pushed_to_sheets = 1 WHERE id = ?", (lead_id,))
+                conn.executemany("UPDATE leads SET pushed_to_sheets = 1 WHERE id = ?", params)
             if slack:
-                conn.execute("UPDATE leads SET pushed_to_slack = 1 WHERE id = ?", (lead_id,))
+                conn.executemany("UPDATE leads SET pushed_to_slack = 1 WHERE id = ?", params)
             conn.commit()
 
     def get_all(self, limit: int = 100, offset: int = 0, city: Optional[str] = None, state: Optional[str] = None) -> List[LeadRecord]:
@@ -326,34 +335,45 @@ class LeadDeduper:
 
         with self._get_connection() as conn:
             rows = conn.execute(query, params).fetchall()
-            return [
-                LeadRecord(
-                    id=r["id"],
-                    dedupe_key=r["dedupe_key"],
-                    name=r["name"],
-                    category=r["category"],
-                    domain=r["domain"],
-                    phone=r["phone"],
-                    email=r["email"],
-                    address=r["address"],
-                    city=r["city"],
-                    state=r["state"],
-                    zip_code=r["zip_code"],
-                    rating=r["rating"],
-                    review_count=r["review_count"],
-                    website=r["website"],
-                    social_linkedin=r["social_linkedin"],
-                    social_facebook=r["social_facebook"],
-                    source_url=r["source_url"],
-                    times_seen=r["times_seen"],
-                    first_seen_at=r["first_seen_at"],
-                    last_seen_at=r["last_seen_at"],
-                    is_new=False,
-                    pushed_to_sheets=bool(r["pushed_to_sheets"]),
-                    pushed_to_slack=bool(r["pushed_to_slack"])
-                )
-                for r in rows
-            ]
+            return [self._row_to_record(r) for r in rows]
+
+    def get_by_ids(self, lead_ids: List[int]) -> List[LeadRecord]:
+        """Fetches records in the order of lead_ids (missing ids are skipped)."""
+        if not lead_ids:
+            return []
+        placeholders = ",".join("?" for _ in lead_ids)
+        with self._get_connection() as conn:
+            rows = conn.execute(f"SELECT * FROM leads WHERE id IN ({placeholders})", lead_ids).fetchall()
+        by_id = {r["id"]: self._row_to_record(r) for r in rows}
+        return [by_id[lead_id] for lead_id in lead_ids if lead_id in by_id]
+
+    @staticmethod
+    def _row_to_record(r: sqlite3.Row) -> LeadRecord:
+        return LeadRecord(
+            id=r["id"],
+            dedupe_key=r["dedupe_key"],
+            name=r["name"],
+            category=r["category"],
+            domain=r["domain"],
+            phone=r["phone"],
+            email=r["email"],
+            address=r["address"],
+            city=r["city"],
+            state=r["state"],
+            zip_code=r["zip_code"],
+            rating=r["rating"],
+            review_count=r["review_count"],
+            website=r["website"],
+            social_linkedin=r["social_linkedin"],
+            social_facebook=r["social_facebook"],
+            source_url=r["source_url"],
+            times_seen=r["times_seen"],
+            first_seen_at=r["first_seen_at"],
+            last_seen_at=r["last_seen_at"],
+            is_new=False,
+            pushed_to_sheets=bool(r["pushed_to_sheets"]),
+            pushed_to_slack=bool(r["pushed_to_slack"])
+        )
 
     def get_stats(self) -> Dict[str, Any]:
         with self._get_connection() as conn:

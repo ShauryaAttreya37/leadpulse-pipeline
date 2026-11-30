@@ -2,12 +2,16 @@ import httpx
 import logging
 import json
 from datetime import datetime, timezone
-from pathlib import Path
-from typing import List, Optional, Dict, Any
+from typing import Dict, Any, Optional, TypedDict
 from app.config import settings
 from app.models import LeadRecord
 
 logger = logging.getLogger("LeadPulse.Slack")
+
+
+class DeliveryResult(TypedDict):
+    status: str  # "delivered" | "failed" | "not_configured"
+    error: Optional[str]
 
 
 class SlackNotifier:
@@ -17,7 +21,7 @@ class SlackNotifier:
     """
 
     def __init__(self):
-        self.webhook_url = settings.SLACK_WEBHOOK_URL
+        self.webhook_url = (settings.SLACK_WEBHOOK_URL or "").strip() or None
         self.log_path = settings.DATA_DIR / "slack_notifications.log"
 
     def _format_lead_block(self, lead: LeadRecord) -> Dict[str, Any]:
@@ -113,7 +117,7 @@ class SlackNotifier:
         ]
         return {"blocks": blocks}
 
-    async def send_lead_alert(self, lead: LeadRecord) -> bool:
+    async def send_lead_alert(self, lead: LeadRecord) -> DeliveryResult:
         """Sends a single lead notification to Slack."""
         payload = self._format_lead_block(lead)
         return await self._dispatch_slack_payload(payload, description=f"Lead alert: {lead.name}")
@@ -126,39 +130,58 @@ class SlackNotifier:
         new_leads: int,
         duplicates: int,
         duration: float
-    ) -> bool:
+    ) -> DeliveryResult:
         """Dispatches run summary to Slack."""
         payload = self._format_summary_block(query, location, total_found, new_leads, duplicates, duration)
         return await self._dispatch_slack_payload(payload, description="Pipeline Summary")
 
-    async def _dispatch_slack_payload(self, payload: Dict[str, Any], description: str) -> bool:
-        """Dispatches JSON payload to webhook or logs to simulation audit log."""
-        timestamp = datetime.now(timezone.utc).isoformat()
+    @property
+    def is_configured(self) -> bool:
+        return bool(self.webhook_url and self.webhook_url.startswith("https://"))
 
-        # If live webhook is configured
-        if self.webhook_url and self.webhook_url.startswith("http"):
-            try:
-                async with httpx.AsyncClient(timeout=10.0) as client:
-                    resp = await client.post(self.webhook_url, json=payload)
-                    if resp.status_code in (200, 204):
-                        logger.info(f"Slack webhook delivered successfully: {description}")
-                        return True
-                    else:
-                        logger.warning(f"Slack webhook returned status {resp.status_code}: {resp.text}")
-            except Exception as e:
-                logger.error(f"Failed to post to Slack webhook: {e}")
+    async def _dispatch_slack_payload(self, payload: Dict[str, Any], description: str) -> DeliveryResult:
+        """
+        Posts the payload to the Slack webhook and reports what actually happened:
+        - "delivered": Slack accepted the message (HTTP 200)
+        - "failed": webhook configured but the post was rejected or errored
+        - "not_configured": no webhook set; payload only written to the local audit log
+        Every attempt is appended to the local audit log with its real outcome.
+        """
+        if not self.is_configured:
+            result: DeliveryResult = {"status": "not_configured", "error": None}
+        else:
+            result = await self._post_to_webhook(payload)
 
-        # Safe simulation mode: log payload to file and console
+        if result["status"] == "delivered":
+            logger.info(f"Slack webhook delivered: {description}")
+        elif result["status"] == "failed":
+            logger.error(f"Slack delivery FAILED for {description}: {result['error']}")
+        else:
+            logger.info(f"Slack not configured; {description} written to {self.log_path.name} only")
+
+        self._append_audit_log(payload, description, result)
+        return result
+
+    async def _post_to_webhook(self, payload: Dict[str, Any]) -> DeliveryResult:
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                resp = await client.post(self.webhook_url, json=payload)
+        except (httpx.HTTPError, httpx.InvalidURL) as e:
+            return {"status": "failed", "error": f"{type(e).__name__}: {e}"}
+        if resp.status_code == 200:
+            return {"status": "delivered", "error": None}
+        return {"status": "failed", "error": f"HTTP {resp.status_code}: {resp.text[:200]}"}
+
+    def _append_audit_log(self, payload: Dict[str, Any], description: str, result: DeliveryResult) -> None:
         entry = {
-            "timestamp": timestamp,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
             "description": description,
+            "delivery_status": result["status"],
+            "error": result["error"],
             "payload": payload
         }
         try:
             with open(self.log_path, mode="a", encoding="utf-8") as f:
                 f.write(json.dumps(entry) + "\n")
-        except Exception as e:
-            logger.error(f"Error writing to Slack log fallback: {e}")
-
-        logger.info(f"[Slack Fallback] Dispatched {description} (Logged to {self.log_path.name})")
-        return True
+        except OSError as e:
+            logger.error(f"Error writing Slack audit log: {e}")
