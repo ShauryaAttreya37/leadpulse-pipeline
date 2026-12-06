@@ -57,7 +57,7 @@ def _dedupe_by_key(leads: List[LeadRecord]) -> List[LeadRecord]:
     return list(latest.values())
 
 
-def _plan_upsert(existing_keys: List[str], rows: List[List[Any]]) -> Dict[str, Any]:
+def _plan_upsert(existing_keys: List[str], rows: List[List[Any]], key_index: int = KEY_COLUMN_INDEX) -> Dict[str, Any]:
     """
     Splits rows into in-place updates and appends.
     existing_keys[i] is the key stored in sheet row i + 1 (row 1 is the header).
@@ -71,7 +71,7 @@ def _plan_upsert(existing_keys: List[str], rows: List[List[Any]]) -> Dict[str, A
     updates = []
     appends = []
     for row in rows:
-        row_number = row_number_by_key.get(row[KEY_COLUMN_INDEX])
+        row_number = row_number_by_key.get(row[key_index])
         if row_number is None:
             appends.append(row)
         else:

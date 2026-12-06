@@ -1,0 +1,89 @@
+name: Weekly signals delivery
+
+# Runs every Monday 12:00 UTC (06:00 CST / 07:00 CDT) and delivers each client's feed
+# to their Google Sheet and Slack. Needs two repository secrets:
+#   CLIENTS_JSON                 contents of clients.json
+#   GOOGLE_SERVICE_ACCOUNT_JSON  service account key with editor access to the client sheets
+# Run this from a PRIVATE repository: Actions logs list client ids and counts.
+
+on:
+  schedule:
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-signals
+  cancel-in-progress: false
+
+jobs:
+  deliver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check configuration
+        id: config
+        env:
+          CLIENTS_JSON: ${{ secrets.CLIENTS_JSON }}
+        run: |
+          if [ -z "$CLIENTS_JSON" ]; then
+            echo "::notice::CLIENTS_JSON secret not set; nothing to deliver."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.ready == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.config.outputs.ready == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        if: steps.config.outputs.ready == 'true'
+        run: pip install -r requirements.txt
+
+      # Delivery history only stops repeat Slack digests at the window boundary.
+      # Losing it (cache eviction) means at most a few repeated alerts, never missed ones.
+      - name: Restore delivery history
+        if: steps.config.outputs.ready == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: data/signals.db
+          key: signals-db-${{ github.run_id }}
+          restore-keys: signals-db-
+
+      - name: Write credentials
+        if: steps.config.outputs.ready == 'true'
+        env:
+          CLIENTS_JSON: ${{ secrets.CLIENTS_JSON }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          umask 077
+          printf '%s' "$CLIENTS_JSON" > clients.json
+          if [ -n "$GOOGLE_SERVICE_ACCOUNT_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICE_ACCOUNT_JSON" > service_account.json
+            echo "GOOGLE_SERVICE_ACCOUNT_FILE=service_account.json" >> "$GITHUB_ENV"
+          fi
+
+      - name: Deliver feeds
+        if: steps.config.outputs.ready == 'true'
+        env:
+          SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+        run: python -m app.signals run --all
+
+      - name: Save delivery history
+        if: always() && steps.config.outputs.ready == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: data/signals.db
+          key: signals-db-${{ github.run_id }}
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f clients.json service_account.json
