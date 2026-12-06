@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     GOOGLE_SHEET_ID: Optional[str] = None
     GOOGLE_SHEET_TITLE: str = "B2B Real Estate Agencies - Clean Leads"
     
+    # Texas open data portal (TABC feed). Optional: an app token only raises the rate limit.
+    SOCRATA_APP_TOKEN: Optional[str] = None
+
     # Simulation / Safe Fallback Mode
     # If credentials for Slack or Google Sheets are absent, fallback to local mirror & formatted terminal logs
     ENABLE_SIMULATION_FALLBACK: bool = True

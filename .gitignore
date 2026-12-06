@@ -15,6 +15,7 @@ data/*.db-shm
 data/*.csv
 data/*.log
 data/demo/
+data/feeds/
 
 # Environment & Credentials
 .env

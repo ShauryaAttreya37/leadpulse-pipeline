@@ -113,6 +113,9 @@ leadpulse-pipeline/
 │   ├── scraper.py                # Async Playwright crawler & bounded enrichment
 │   ├── mock_server.py            # Local mock directory sandbox (used for pytest/CI)
 │   ├── main.py                   # FastAPI application & webhook endpoints
+│   ├── sources/
+│   │   ├── tabc.py               # TABC new-license filings -> one ranked row per new location
+│   │   └── website_finder.py     # Finds an operator's own site, phone and email from its trade name
 │   └── integrations/
 │       ├── __init__.py
 │       ├── google_sheets.py      # Google Sheets API client + local CSV mirror
@@ -123,6 +126,7 @@ leadpulse-pipeline/
 ├── scripts/
 │   ├── demo_synthetic.py         # Recorded demo: synthetic leads -> real Sheets + Slack
 │   ├── run_demo.py               # Live demo against public real estate directory
+│   ├── tabc_feed.py              # TABC new-openings feed for retail and restaurant brokers
 │   └── trigger_webhook.sh        # cURL webhook testing script
 ├── tests/
 │   ├── __init__.py
@@ -222,6 +226,40 @@ ID   | Business Name                      | Phone              | Email
 ================================================================================
 ✅ DEMO FINISHED (see delivery statuses above)
 ```
+
+---
+
+## 🍽️ TABC New-Openings Feed (for retail and restaurant brokers)
+
+Every Texas restaurant, bar or store that will sell alcohol applies to the **Texas Alcoholic Beverage Commission (TABC)** before it opens. TABC publishes the new-license applications it has received but not yet decided as open data, refreshed daily ([data.texas.gov, dataset `mxm5-tdpj`](https://data.texas.gov/resource/mxm5-tdpj.json)). That is an early list of businesses about to open, which is what retail leasing, tenant rep and site-selection brokers prospect.
+
+`scripts/tabc_feed.py` turns those filings into a sheet a broker can use:
+
+* **One row per location.** TABC records a primary license, subordinate permits and re-filings separately. The feed merges them on a normalized address and trade name (`Suite 200` = `STE 200` = `#200`, `Street` = `St`).
+* **Multi-location operators first.** For every row it counts the *other* pending Texas locations with the same owner and with the same trade name (`Taco House #2` and `Taco House - Frisco` count as one brand). Those operators are the chains looking for sites.
+* **A broker's area and window.** County presets (`dfw`, `austin`, `san-antonio`, `central-texas`, `south-texas`, `houston`), extra `--county`/`--city`, a `--days` window and `--venue restaurants|stores`.
+* **Websites without a search engine (optional).** `--find-websites` tries a few likely `.com` domains per trade name, fetches only the home page, and accepts it only if the page names the brand and is not a parked domain. Phone and email come from that page. Chains are usually found; single restaurants often are not. Every row also has a Google Maps link.
+* **Only new names each week.** Each `--label` remembers what it was sent (`data/feeds/feeds.db`), so `--only-new` gives that broker only locations they haven't seen.
+
+```bash
+# 1. Check the live data first: columns found, counties covered, license types, date range
+python scripts/tabc_feed.py --inspect
+
+# 2. A 30-day sample for one area -> data/feeds/<label>-<date>.csv
+python scripts/tabc_feed.py --area dfw --days 30 --label north-texas-sample --find-websites
+
+# 3. The same, into its own tab of a Google Sheet you can share view-only
+python scripts/tabc_feed.py --area dfw --days 30 --label north-texas-sample --find-websites --sheet-id <sheet id or URL>
+
+# 4. Weekly: only locations this label has not been sent before
+python scripts/tabc_feed.py --area dfw --label north-texas-weekly --only-new --find-websites --sheet-id <sheet id or URL>
+```
+
+Notes:
+* Run `--inspect` before the first real run. The expected column names come from a public listing of this dataset and have not yet been checked against a live download. If a name differs, the feed stops with the list of columns it found instead of guessing (add the new name to `FIELD_CANDIDATES` in `app/sources/tabc.py`). `--inspect` also shows which counties the data covers.
+* The dataset only holds applications still pending. Once TABC approves one it leaves the dataset, so run the weekly feed every week rather than relying on a long `--days` window.
+* `--sheet-id` uses the same service account as the main pipeline (`GOOGLE_SERVICE_ACCOUNT_FILE`); share the sheet with it as Editor. The feed writes to a tab named after `--label` and refuses to overwrite a tab that holds anything else.
+* If the API is unreachable, export the dataset as CSV from the portal and pass `--csv <file>`. `SOCRATA_APP_TOKEN` in `.env` is optional and only raises the rate limit.
 
 ---
 
@@ -408,6 +446,7 @@ Tests cover:
 * Google Sheets upsert: repeat runs and in-batch duplicates update rows instead of appending copies; RAW input blocks formula injection
 * Input schema validation (422) and 404 handling
 * Playwright DOM selector extraction & route interception
+* TABC feed: column mapping, merging duplicate filings, same-owner/same-name counts, area/date/venue filters, weekly "only new" memory, CSV and Sheets tab output, website finder (parked domains rejected)
 
 ---
 
