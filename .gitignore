@@ -15,12 +15,15 @@ data/*.db-shm
 data/*.csv
 data/*.log
 data/demo/
+data/deliveries/
+samples/
 
 # Environment & Credentials
 .env
 *.json
 !requirements.txt
 !demo/synthetic_leads.json
+!clients.example.json
 !package.json
 service_account.json
 credentials.json

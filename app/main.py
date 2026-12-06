@@ -26,6 +26,10 @@ from app.integrations.google_sheets import GoogleSheetsClient
 from app.integrations.slack import SlackNotifier
 from app.mock_server import mock_router
 from app.csv_safety import csv_safe
+from app.signals.feed import build_feed
+from app.signals.models import Signal, SignalRunRequest
+from app.signals.sources import SourceError
+from app.signals.store import SignalStore
 
 # Setup Structured Logging
 logging.basicConfig(
@@ -408,3 +412,19 @@ async def get_deduplication_stats():
         deduplication_rate_percent=raw_stats["deduplication_rate_percent"],
         recent_leads=recent
     )
+
+
+@app.post("/signals/run", response_model=List[Signal], tags=["Signals"], dependencies=[Depends(require_api_key)])
+async def run_signals(request: SignalRunRequest):
+    """
+    Builds the expansion-signals feed for the given Texas cities: new sales tax permits and
+    TABC licence applications from the last `days` days, scored and filtered by `min_score`.
+    """
+    import httpx
+
+    try:
+        async with httpx.AsyncClient() as http:
+            return await build_feed(request.cities, request.days, request.min_score, SignalStore(), http)
+    except SourceError as e:
+        logger.error(f"Signals source failed: {e}")
+        raise HTTPException(status_code=502, detail="Texas open data portal is unavailable; try again shortly.")

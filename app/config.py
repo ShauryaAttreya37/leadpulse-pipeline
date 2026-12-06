@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     GOOGLE_SHEET_ID: Optional[str] = None
     GOOGLE_SHEET_TITLE: str = "B2B Real Estate Agencies - Clean Leads"
     
+    # Expansion signals feed (data.texas.gov)
+    # Optional Socrata app token: raises the anonymous rate limit. Get one at data.texas.gov -> Developer Settings.
+    SOCRATA_APP_TOKEN: Optional[str] = None
+    SIGNALS_CLIENTS_FILE: Path = Path(__file__).resolve().parent.parent / "clients.json"
+    SIGNALS_TIMEZONE: str = "America/Chicago"
+
     # Simulation / Safe Fallback Mode
     # If credentials for Slack or Google Sheets are absent, fallback to local mirror & formatted terminal logs
     ENABLE_SIMULATION_FALLBACK: bool = True

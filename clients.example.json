@@ -1,0 +1,14 @@
+[
+  {
+    "id": "example-austin-retail",
+    "name": "Example Austin Retail Broker",
+    "cities": ["Austin", "Round Rock", "Pflugerville"],
+    "zip_prefixes": [],
+    "categories": [],
+    "min_score": 55,
+    "days": 7,
+    "sheet_id": "PASTE_THE_GOOGLE_SHEET_ID_SHARED_WITH_THE_SERVICE_ACCOUNT",
+    "slack_webhook_url": null,
+    "active": true
+  }
+]

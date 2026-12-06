@@ -11,6 +11,52 @@ An enterprise-ready, webhook-triggered scraping, deduplication, and synchronizat
 
 ---
 
+## 📈 LeadPulse Signals: Texas businesses opening new locations, every Monday
+
+Commercial brokers earn their commission when a business needs space. LeadPulse Signals finds those businesses
+the week they commit to a location, using two official Texas datasets that update daily:
+
+| Source | What it means |
+|---|---|
+| [Texas Comptroller: sales tax permits](https://data.texas.gov/d/jrea-zgmq) | A business registered a new selling location, often with its planned opening date |
+| [TABC: pending new licence applications](https://data.texas.gov/d/mxm5-tdpj) | A bar, restaurant or store applied to sell alcohol at a specific premise |
+
+Most new permits are noise (home businesses, online sellers, paperwork). Each record is filtered and scored:
+
+- **Dropped:** apartments and residential streets, 5-digit mailbox suites, virtual-office addresses shared by 3+ companies,
+  online sellers, food trucks, contract caterers, trades, and businesses that were already trading 45+ days before the permit.
+- **Scored up:** commercial suite address, an existing business opening location #2+, a future opening date,
+  an out-of-state company entering Texas, on-premise liquor licences (a built-out venue).
+- **Flagged:** one owner registering 3+ sites in the same week (usually an acquisition, not new space).
+
+**Volume, week ending 2026-12-06 (score 55+):** Houston 100 · Dallas 58 · San Antonio 50 · Austin 26 · Fort Worth 28.
+
+Each row carries the score, category, address, opening date, the reasons it was kept, a lookup link and the
+state record ID so the client can verify it.
+
+### Build a sample for a market
+
+```bash
+python -m app.signals sample --city Austin --days 7            # writes samples/sample-austin-<date>.csv
+python -m app.signals sample --city Dallas --city Plano --days 14
+```
+
+### Deliver client feeds
+
+1. `cp clients.example.json clients.json` and add one entry per client: cities, optional ZIP prefixes and categories,
+   their Google Sheet ID (shared with the service account as Editor) and an optional Slack webhook.
+2. `python -m app.signals run --all`
+
+Each client's sheet gets a **Signals** tab, upserted on a stable key so re-runs never duplicate rows. Slack gets a
+digest of only the signals that client has not been sent before. A dated CSV is written to `data/deliveries/`.
+The [weekly workflow](.github/workflows/weekly-signals.yml) runs this every Monday at 12:00 UTC from GitHub
+Actions; run it from a private repository, because Actions logs list client ids.
+
+The API exposes the same feed: `POST /signals/run` with `{"cities": ["Austin"], "days": 7, "min_score": 55}`
+and an `X-API-Key` header.
+
+---
+
 ## 📺 Recorded Demo (67 s, real Google Sheets + Slack, synthetic data)
 
 ![LeadPulse recorded demo](assets/demo-real.gif)
