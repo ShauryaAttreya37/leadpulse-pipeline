@@ -7,7 +7,7 @@
 [![License](https://img.shields.io/badge/License-MIT-purple.svg)](LICENSE)
 [![Demo](https://img.shields.io/badge/Demo-Recorded%20Run-success)](assets/demo-real.mp4)
 
-An enterprise-ready, webhook-triggered scraping, deduplication, and synchronization pipeline built with **Python**, **Async Playwright**, **FastAPI**, **Google Sheets API**, **Slack Webhooks**, and **Docker**.
+A webhook-triggered scraping, deduplication, and synchronization pipeline built with **Python**, **Async Playwright**, **FastAPI**, **Google Sheets API**, **Slack Webhooks**, and **Docker**.
 
 ---
 
@@ -101,7 +101,7 @@ python scripts/demo_synthetic.py --reset-sheet  # run the demo
 ## 🎯 The High-Pain Target: Commercial Real Estate Agency Discovery
 
 ### The Commercial Reality
-Replaces **10+ hours/week of manual VA prospecting** and eliminates duplicate CRM outreach.
+Automates directory prospecting that would otherwise be done by hand, and stops the same agency being contacted twice.
 
 In B2B lead generation, raw scraped directory records are notoriously messy and counter-productive if unvetted:
 1. **Duplicate Waste & Burned Reputation:** The same commercial brokerage is often listed 3–5 times across categories, sub-offices, or branches with subtle spelling variants (`"Keller Williams Commercial"` vs `"KW Commercial Austin Downtown"`). Unchecked, SDRs double-contact the same broker and destroy sender domain reputation.
@@ -109,10 +109,10 @@ In B2B lead generation, raw scraped directory records are notoriously messy and 
 3. **Fragile Crawling:** Visiting agency websites sequentially stalls if one dead agency site hangs for 30 seconds.
 
 ### What LeadPulse Solves
-LeadPulse automates this entire pipeline reliably:
-* **Webhook-Triggered Async Playwright:** Receives a webhook trigger (from Zapier, Make, CRON, or internal CRM) and immediately returns **`HTTP 202 Accepted`** while spinning up headless Chromium in the background. Uses **asset route-blocking** (blocking images, fonts, and stylesheets for a 5x speedup).
+LeadPulse automates this pipeline:
+* **Webhook-Triggered Async Playwright:** Receives a webhook trigger (from Zapier, Make, CRON, or internal CRM) and immediately returns **`HTTP 202 Accepted`** while spinning up headless Chromium in the background. Uses **asset route-blocking** (blocking images, fonts, and stylesheets so pages load faster).
 * **Bounded Concurrent Enrichment:** Uses `asyncio.Semaphore(5)` with a strict **`timeout=8000` (8s)** per sub-page visit. If an agency's website is dead or slow, it times out in 8 seconds and the other 4 concurrent pages continue without stalling the batch.
-* **Intelligent Multi-Factor Deduplication:** Normalizes canonical domains, cleans phone numbers to standard formats (`(XXX) XXX-XXXX ext XX`), strips corporate noise suffixes ("LLC", "Inc", "Group"), and maintains a persistent SQLite WAL database. Duplicates are filtered out, and existing records are enriched with new contact data.
+* **Multi-Factor Deduplication:** Normalizes canonical domains, cleans phone numbers to standard formats (`(XXX) XXX-XXXX ext XX`), strips corporate noise suffixes ("LLC", "Inc", "Group"), and maintains a persistent SQLite WAL database. Duplicates are filtered out, and existing records are enriched with new contact data.
 * **Google Sheets API:** Upserts rows keyed on each lead's dedupe key, so repeat runs refresh existing rows instead of creating duplicates. A local CSV mirror is kept as an audit copy.
 * **Slack Webhooks:** Dispatches rich Slack **Block Kit** cards with company details, phone, email, ratings, and clickable website/LinkedIn buttons.
 * **API Key Security:** Every webhook and lead-data endpoint requires an `X-API-Key` header and fails closed when no key is configured.
@@ -128,7 +128,7 @@ flowchart TD
     B -->|"Background Task"| C["Async Playwright (Chromium)"]
     
     subgraph Playwright Engine
-        C -->|"Route Interception (5x Speed)"| D["Directory Crawl"]
+        C -->|"Route Interception (skip images and fonts)"| D["Directory Crawl"]
         D -->|"Bounded Enrichment: Semaphore(5), timeout=8s"| E["Extract Emails, Phones & LinkedIn"]
     end
 
@@ -441,7 +441,7 @@ The container automatically mounts `./data` as a persistent volume for the SQLit
 
 ## 🧪 Automated Tests
 
-Run the full pytest suite (using isolated test databases and mock server fixtures for 100% offline CI/CD reliability):
+Run the full pytest suite (isolated test databases and mock server fixtures, so it runs fully offline):
 ```bash
 pytest -v tests/
 ```
@@ -461,4 +461,4 @@ Tests cover:
 ---
 
 ## 📄 License
-MIT License. Created for high-performance B2B data workflows.
+MIT License. See [LICENSE](LICENSE).
