@@ -25,7 +25,8 @@ STOREFRONT_NAICS: Dict[str, str] = {
     "443": "Electronics store",
     "444": "Home and garden store",
     "445": "Grocery / specialty food",
-    "446": "Pharmacy / health store",
+    "4453": "Liquor store",
+    "446": "Health and beauty store",
     "447": "Gas station",
     "448": "Retail store",
     "451": "Retail store",
@@ -33,7 +34,7 @@ STOREFRONT_NAICS: Dict[str, str] = {
     "453": "Retail store",
     "449": "Furniture / electronics store",
     "455": "Retail store",
-    "456": "Pharmacy / health store",
+    "456": "Health and beauty store",
     "457": "Gas station",
     "458": "Retail store",
     "459": "Retail store",
@@ -51,7 +52,7 @@ STOREFRONT_NAICS: Dict[str, str] = {
     "721": "Hotel / lodging",
     "5321": "Rental shop",
     "311811": "Bakery",
-    "3121": "Brewery / distillery",
+    "3121": "Brewery / winery / distillery",
 }
 
 OFFICE_NAICS_PREFIXES = ("51", "52", "53", "54", "55", "56", "61", "62", "81")
@@ -61,6 +62,7 @@ EXCLUDED_NAICS_PREFIXES = (
     "722330",  # food trucks
     "722310",  # contract food service runs kitchens inside other companies' buildings
     "7115",    # independent artists and writers
+    "81293",   # parking lots and garages
     "23",      # construction trades work on site, not from a storefront
     "11",
     "21",
@@ -68,18 +70,23 @@ EXCLUDED_NAICS_PREFIXES = (
 )
 
 RESIDENTIAL_PATTERN = re.compile(r"\b(APT|APARTMENT|LOT|TRLR|TRAILER)\b\.?", re.IGNORECASE)
+# Market stalls and stadium event vendors are not leases.
+BOOTH_PATTERN = re.compile(r"BOOTH|\bSTALL\b|\bGATE\s+\d", re.IGNORECASE)
 # Street types that are almost always houses in Texas metros, unless a suite says otherwise.
 RESIDENTIAL_STREET_PATTERN = re.compile(r"\b(CV|COVE|CT|COURT|CIR|CIRCLE|TRL|TRAIL|BND|BEND|PATH|HOLW|HOLLOW|GLN|GLEN|TER|TERRACE|PASS)\b", re.IGNORECASE)
 APARTMENT_UNIT_PATTERN = re.compile(r"\bUNIT\s+\d{4,}\b", re.IGNORECASE)
-MAILBOX_SUITE_PATTERN = re.compile(r"\b(STE|SUITE|#)\s*\d{5,}\b", re.IGNORECASE)
+# Private mailboxes: "PMB 2158", "# 625012", "STE 34931"
+MAILBOX_PATTERN = re.compile(r"\bPMB\b|#\s*\d{4,}\b|\b(?:STE|SUITE)\s*\d{5,}\b", re.IGNORECASE)
 COMMERCIAL_UNIT_PATTERN = re.compile(r"\b(STE|SUITE|BLDG|BUILDING|SHOP)\b\.?", re.IGNORECASE)
 INDIVIDUAL_ORG_TYPES = {"IS", "PI"}
 PLACE_NAME_PATTERN = re.compile(r"^[A-Za-z][A-Za-z .'\-]{0,60}$")
 
 # A first sales date this far before the permit means the business already has its premises.
 STALE_FIRST_SALE_DAYS = 45
-VIRTUAL_OFFICE_MIN_TENANTS = 3
+# Two unrelated companies at the exact same suite is a coworking or virtual office address.
+VIRTUAL_OFFICE_MIN_TENANTS = 2
 ACQUISITION_MIN_SITES = 3
+SAME_DAY_ACQUISITION_MIN_SITES = 2
 ACQUISITION_PENALTY = 30
 EXPANSION_BONUS = 20
 MIN_SCORE_FLOOR = 0
@@ -100,10 +107,17 @@ TABC_LICENSE_CATEGORIES: Dict[str, str] = {
 # Higher wins when one premise files several licence types.
 TABC_CATEGORY_PRIORITY = ["MB", "BG", "BE", "BP", "N", "NE", "P", "Q", "BQ", "BF"]
 
-CORPORATE_SUFFIX_PATTERN = re.compile(r",?\s+\b(LLC|L\.L\.C\.|INC|INCORPORATED|CORP|CORPORATION|LTD|LP|PLLC|CO)\b\.?$", re.IGNORECASE)
+CORPORATE_SUFFIX_PATTERN = re.compile(r",?\s+\b(LLC|L\.L\.C|INC|INCORPORATED|CORP|CORPORATION|LTD|LP|PLLC|CO)\.?$", re.IGNORECASE)
 EXPANSION_REASON_PREFIX = "Existing business opening location #"
-SMALL_WORDS = {"of", "and", "the", "at", "on", "in", "for", "a"}
-UPPER_TOKENS = {"LLC", "LP", "PLLC", "ATX", "USA", "BBQ", "II", "III", "IV", "TX", "DFW"}
+SMALL_WORDS = {"of", "and", "the", "at", "on", "in", "for"}
+# Vowel-less words are usually acronyms (MB, KMD, PP&P), except these address abbreviations.
+TITLE_CASE_ABBREVIATIONS = {"ST", "RD", "DR", "LN", "BLVD", "FWY", "HWY", "PKWY", "CT", "CV", "TRL", "PL", "STE",
+                            "BLDG", "SQ", "MR", "MRS", "JR", "SR", "XPY", "EXPY", "PKY", "BYP", "CRK", "HLS", "MTN"}
+MAX_ACRONYM_LETTERS = 5
+UPPER_TOKENS = {"LLC", "LP", "PLLC", "ATX", "USA", "US", "BBQ", "II", "III", "IV", "TX", "DFW", "FM", "SW", "SE", "NW", "NE"}
+ORDINAL_PATTERN = re.compile(r"^(\d+)(ST|ND|RD|TH)$", re.IGNORECASE)
+# A shop whose mailing address is the same street address, with no suite, is often run from home.
+HOME_BASED_PENALTY = 15
 
 
 def soql_quote(value: str) -> str:
@@ -148,16 +162,37 @@ def _parse_date(value: Optional[str]) -> Optional[date]:
         return None
 
 
+def _is_acronym(word: str) -> bool:
+    if any(ch.isdigit() for ch in word) or "'" in word:
+        return False
+    letters = re.sub(r"[^A-Z]", "", word.upper())
+    if not letters or len(letters) > MAX_ACRONYM_LETTERS or letters in TITLE_CASE_ABBREVIATIONS:
+        return False
+    return len(letters) == 1 or not re.search(r"[AEIOUY]", letters)
+
+
+def _title_word(word: str) -> str:
+    if any(ch.isdigit() for ch in word):
+        ordinal = ORDINAL_PATTERN.match(word)
+        return ordinal.group(1) + ordinal.group(2).lower() if ordinal else word.upper()
+    if "&" in word and all(len(part) <= 3 for part in word.split("&")):
+        return word.upper()
+    titled = word[:1].upper() + word[1:].lower()
+    if titled.startswith("Mc") and len(titled) > 3 and titled[2].isalpha():
+        titled = "Mc" + titled[2].upper() + titled[3:]
+    return titled
+
+
 def _title(value: str) -> str:
     words = []
     for index, word in enumerate(value.split()):
         bare = word.strip(",.").upper()
-        if bare in UPPER_TOKENS:
+        if bare in UPPER_TOKENS or _is_acronym(bare):
             words.append(word.upper())
         elif index and word.lower() in SMALL_WORDS:
             words.append(word.lower())
         else:
-            words.append(word[:1].upper() + word[1:].lower())
+            words.append(_title_word(word))
     return " ".join(words)
 
 
@@ -221,6 +256,11 @@ def _score_permit(row: dict, tier: str, opens_on: Optional[date], issued: date, 
         score += 10
         reasons.append(f"Started selling {opens_on.isoformat()}")
 
+    same_as_mailing = _normalize_street(outlet_address) == _normalize_street(row.get("taxpayer_address") or "")
+    if same_as_mailing and not has_commercial_unit(outlet_address):
+        score -= HOME_BASED_PENALTY
+        reasons.append("Mailing address is the same as the shop: may be home-based")
+
     taxpayer_state = (row.get("taxpayer_state") or "").upper()
     if taxpayer_state and taxpayer_state != "TX":
         score += 10
@@ -238,7 +278,8 @@ def permit_to_signal(row: dict, today: date) -> Optional[Signal]:
         return None
 
     category, tier = classify_naics(row.get("outlet_naics_code"))
-    if tier == "excluded" or is_residential_address(outlet_address) or MAILBOX_SUITE_PATTERN.search(outlet_address):
+    if tier == "excluded" or is_residential_address(outlet_address) or MAILBOX_PATTERN.search(outlet_address) \
+            or BOOTH_PATTERN.search(outlet_address):
         return None
     if tier == "office" and not has_commercial_unit(outlet_address):
         return None
@@ -293,7 +334,9 @@ def _tabc_group_to_signal(group: List[dict], today: date) -> Optional[Signal]:
     if not dates:
         return None
     first = group[0]
-    address = first["address"].strip()
+    raw_address = re.split(r",\s*" + re.escape(first.get("city") or "\0") + r"\b", first["address"].strip(),
+                           flags=re.IGNORECASE)[0].strip().rstrip(",")
+    address = _title(raw_address) if raw_address.isupper() else raw_address
     city = _title(first.get("city") or "")
     name = display_name(first["owner"])
 
@@ -341,20 +384,36 @@ def drop_virtual_offices(signals: List[Signal]) -> List[Signal]:
     return [s for s in signals if len(owners_by_address[_premise_key(s)]) < VIRTUAL_OFFICE_MIN_TENANTS]
 
 
+def _acquisition_reason(signal: Signal, sites_by_owner: Dict[str, int], sites_by_owner_day: Dict[tuple, int]) -> Optional[str]:
+    if signal.signal_type != "new_sales_tax_permit" or not signal.legal_name:
+        return None
+    same_day = sites_by_owner_day.get((signal.legal_name, signal.opens_on), 0)
+    if signal.opens_on and same_day >= SAME_DAY_ACQUISITION_MIN_SITES:
+        return f"Possible ownership change: same owner registered {same_day} sites opening the same day"
+    sites = sites_by_owner.get(signal.legal_name, 0)
+    if sites >= ACQUISITION_MIN_SITES:
+        return f"Likely ownership change: same owner registered {sites} sites this week"
+    return None
+
+
 def flag_acquisitions(signals: List[Signal]) -> List[Signal]:
     """
-    One owner registering several sites in the same week is usually buying existing locations
-    (e.g. a franchise resale), not leasing new space. Keeps them, but ranks them lower and says why.
+    One owner registering several sites at once (3+ in a week, or 2+ opening the same day) is usually
+    buying existing locations, such as a franchise resale, not leasing new space.
+    Keeps them, but ranks them lower and says why.
     """
     sites_by_owner: Dict[str, int] = {}
+    sites_by_owner_day: Dict[tuple, int] = {}
     for signal in signals:
         if signal.signal_type == "new_sales_tax_permit" and signal.legal_name:
             sites_by_owner[signal.legal_name] = sites_by_owner.get(signal.legal_name, 0) + 1
+            day_key = (signal.legal_name, signal.opens_on)
+            sites_by_owner_day[day_key] = sites_by_owner_day.get(day_key, 0) + 1
 
     flagged: List[Signal] = []
     for signal in signals:
-        sites = sites_by_owner.get(signal.legal_name or "", 0)
-        if signal.signal_type != "new_sales_tax_permit" or sites < ACQUISITION_MIN_SITES:
+        reason = _acquisition_reason(signal, sites_by_owner, sites_by_owner_day)
+        if reason is None:
             flagged.append(signal)
             continue
         reasons = [r for r in signal.reasons if not r.startswith(EXPANSION_REASON_PREFIX)]
@@ -362,6 +421,6 @@ def flag_acquisitions(signals: List[Signal]) -> List[Signal]:
         flagged.append(signal.model_copy(update={
             "is_expansion": False,
             "score": _clamp(signal.score - ACQUISITION_PENALTY - EXPANSION_BONUS * bonus_removed),
-            "reasons": [f"Likely ownership change: same owner registered {sites} sites this week"] + reasons,
+            "reasons": [reason] + reasons,
         }))
     return flagged

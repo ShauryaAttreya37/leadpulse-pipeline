@@ -23,13 +23,16 @@ the week they commit to a location, using two official Texas datasets that updat
 
 Most new permits are noise (home businesses, online sellers, paperwork). Each record is filtered and scored:
 
-- **Dropped:** apartments and residential streets, 5-digit mailbox suites, virtual-office addresses shared by 3+ companies,
-  online sellers, food trucks, contract caterers, trades, and businesses that were already trading 45+ days before the permit.
+- **Dropped:** apartments and residential streets, private mailboxes (PMB, `# 625012`, 5-digit suites),
+  coworking and virtual-office suites shared by unrelated companies, market booths and stadium gate vendors,
+  online sellers, food trucks, contract caterers, parking lots, trades, and businesses that were already trading
+  45+ days before the permit.
 - **Scored up:** commercial suite address, an existing business opening location #2+, a future opening date,
   an out-of-state company entering Texas, on-premise liquor licences (a built-out venue).
-- **Flagged:** one owner registering 3+ sites in the same week (usually an acquisition, not new space).
+- **Scored down:** a shop whose mailing address is the same street address with no suite (often home-based), and
+  one owner registering 3+ sites in a week or 2+ opening the same day (usually a takeover of existing locations).
 
-**Volume, week ending 2026-12-06 (score 55+):** Houston 100 · Dallas 58 · San Antonio 50 · Austin 26 · Fort Worth 28.
+**Volume, week ending 2026-12-06 (score 55+):** Houston 80 · Dallas 42 · San Antonio 40 · Austin 22 · Fort Worth 25.
 
 Each row carries the score, category, address, opening date, the reasons it was kept, a lookup link and the
 state record ID so the client can verify it.

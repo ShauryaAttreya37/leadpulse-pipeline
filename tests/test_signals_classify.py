@@ -228,3 +228,103 @@ def test_malformed_outlet_number_does_not_crash():
 def test_trailing_newline_city_is_rejected():
     with pytest.raises(ValueError):
         soql_quote("Austin\n")
+
+
+class TestDoubleCheckFixes:
+    @pytest.mark.parametrize("address", [
+        "5473 BLAIR RD STE 100 # 625012",
+        "1201 FANNIN ST STE 262 PMB 17833186",
+        "3500 OAK LAWN AVE STE 460A PMB 2158",
+        "2400 N HENDERSON AVE STE B # 1004",
+    ])
+    def test_private_mailboxes_are_dropped(self, address):
+        assert permit_to_signal(permit_row(outlet_address=address), today=TODAY) is None
+
+    def test_two_unrelated_companies_in_one_suite_is_a_virtual_office(self):
+        rows = [permit_row(taxpayer_number=f"3200000000{i}", taxpayer_name=f"CO {i} LLC", outlet_name=f"CO {i}",
+                           outlet_address="440 LOUISIANA ST STE 900") for i in range(2)]
+        assert drop_virtual_offices([permit_to_signal(r, today=TODAY) for r in rows]) == []
+
+    def test_two_companies_on_one_street_number_different_suites_are_kept(self):
+        rows = [permit_row(taxpayer_number=f"3200000000{i}", taxpayer_name=f"CO {i} LLC", outlet_name=f"CO {i}",
+                           outlet_address=f"8550 WINKLER DR STE {s}") for i, s in enumerate("BC")]
+        assert len(drop_virtual_offices([permit_to_signal(r, today=TODAY) for r in rows])) == 2
+
+    def test_two_sites_same_owner_same_opening_day_is_a_possible_takeover(self):
+        rows = [permit_row(outlet_number=str(n), outlet_address=f"{n}00 MAIN ST STE 1") for n in (2, 3)]
+        signals = flag_acquisitions([permit_to_signal(r, today=TODAY) for r in rows])
+        assert all("ownership change" in s.reasons[0] and s.score < 70 for s in signals)
+
+    def test_two_sites_same_owner_different_opening_days_stay_expansions(self):
+        rows = [permit_row(outlet_number="2", outlet_address="200 MAIN ST STE 1"),
+                permit_row(outlet_number="3", outlet_address="300 MAIN ST STE 1",
+                           outlet_first_sales_date="2027-02-20T00:00:00.000")]
+        signals = flag_acquisitions([permit_to_signal(r, today=TODAY) for r in rows])
+        assert all(s.is_expansion for s in signals)
+
+    @pytest.mark.parametrize("raw,expected", [
+        ("MCDONALD'S #26387", "McDonald's #26387"),
+        ("MB MOTORS", "MB Motors"),
+        ("KMD ONLINE LLC", "KMD Online"),
+        ("PP&P RENTAL LLC", "PP&P Rental"),
+    ])
+    def test_names_keep_acronyms_and_mc_prefix(self, raw, expected):
+        from app.signals.classify import display_name
+        assert display_name(raw) == expected
+
+    def test_suite_letter_stays_uppercase(self):
+        assert permit_to_signal(permit_row(outlet_address="11810 BELLAIRE BLVD STE A"), today=TODAY).address == "11810 Bellaire Blvd Ste A"
+
+    def test_tabc_all_caps_address_is_tidied(self):
+        signals = tabc_rows_to_signals([tabc_row(address="5402 NORDLING RD")], today=TODAY)
+        assert signals[0].address == "5402 Nordling Rd"
+
+    @pytest.mark.parametrize("code,expected", [
+        ("446120", "Health and beauty store"),
+        ("445310", "Liquor store"),
+        ("312130", "Brewery / winery / distillery"),
+    ])
+    def test_category_labels(self, code, expected):
+        assert classify_naics(code)[0] == expected
+
+    def test_parking_lots_are_excluded(self):
+        assert classify_naics("812930")[1] == "excluded"
+
+
+class TestSecondPassFixes:
+    @pytest.mark.parametrize("raw,expected", [
+        ("1050 E 11TH ST STE 100", "1050 E 11th St Ste 100"),
+        ("8701 W HIGHWAY 71 STE 201F", "8701 W Highway 71 Ste 201F"),
+        ("6223 US HIGHWAY 87 E STE 10", "6223 US Highway 87 E Ste 10"),
+    ])
+    def test_address_casing(self, raw, expected):
+        assert permit_to_signal(permit_row(outlet_address=raw), today=TODAY).address == expected
+
+    @pytest.mark.parametrize("raw,expected", [
+        ("J'S DELI", "J's Deli"),
+        ("B&A LIQUOR", "B&A Liquor"),
+        ("WILD OKRA, L.L.C.", "Wild Okra"),
+        ("TEXAS DIGITAL CO.", "Texas Digital"),
+    ])
+    def test_name_casing(self, raw, expected):
+        from app.signals.classify import display_name
+        assert display_name(raw) == expected
+
+    def test_stadium_gate_vendor_is_dropped(self):
+        assert permit_to_signal(permit_row(outlet_address="8334 FANNIN ST GATE 8"), today=TODAY) is None
+
+    def test_flea_market_booth_is_dropped(self):
+        assert permit_to_signal(permit_row(outlet_address="3903 EISENHAUER RD # BOOTHM12"), today=TODAY) is None
+
+    def test_tabc_address_with_city_appended_is_trimmed(self):
+        row = tabc_row(address="821 W Vickery Blvd, Fort Worth, TX 76104", city="Fort Worth")
+        assert tabc_rows_to_signals([row], today=TODAY)[0].address == "821 W Vickery Blvd"
+
+    def test_same_mailing_and_shop_address_without_suite_is_marked_possibly_home_based(self):
+        home = permit_row(outlet_address="5707 ORCHID LN", taxpayer_address="5707 ORCHID LN",
+                          outlet_first_sales_date="2026-12-01T00:00:00.000")
+        shop = permit_row(outlet_address="4848 LEMMON AVE", taxpayer_address="6149 DEL NORTE LN",
+                          outlet_first_sales_date="2026-12-01T00:00:00.000")
+        home_signal, shop_signal = permit_to_signal(home, today=TODAY), permit_to_signal(shop, today=TODAY)
+        assert home_signal.score < 55 <= shop_signal.score
+        assert any("home-based" in r for r in home_signal.reasons)
