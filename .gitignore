@@ -16,6 +16,7 @@ data/*.csv
 data/*.log
 data/demo/
 data/deliveries/
+data/prospects/
 samples/
 
 # Environment & Credentials

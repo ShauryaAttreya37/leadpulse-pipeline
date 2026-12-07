@@ -58,6 +58,24 @@ Actions; run it from a private repository, because Actions logs list client ids.
 The API exposes the same feed: `POST /signals/run` with `{"cities": ["Austin"], "days": 7, "min_score": 55}`
 and an `X-API-Key` header.
 
+### Find buyers: Texas commercial broker prospects
+
+`python -m app.prospects build` builds the outreach list for the feed itself:
+
+1. Pulls every active brokerage in the five metros from the [TREC licence file](https://data.texas.gov/d/s7ft-44qi),
+   with its designated broker and number of sponsored agents.
+2. Keeps firms whose name reads commercial (commercial, CRE, retail, tenant, industrial, office, leasing) and drops
+   residential brands, franchises and national firms. Firms with weaker names ("Properties", "Capital") stay only if
+   their own website is clearly commercial.
+3. Finds each firm's website from its name, rejecting parked domains and redirects to unrelated brands, then reads
+   the home, contact, about and team pages for email addresses and commercial terms.
+4. Picks the best address (the designated broker's, then a general inbox), scores the firm, and writes a first email
+   that greets the designated broker by name and quotes this week's real signals from the firm's metro.
+
+Output is a CSV in `data/prospects/` (ignored by git) with the score, firm, metro, designated broker, website, email,
+template, subject and body for each prospect. `--exclude-file` skips firms already contacted (one name or domain per
+line) and `--strict` checks only clearly commercial names.
+
 ---
 
 ## 📺 Recorded Demo (67 s, real Google Sheets + Slack, synthetic data)
