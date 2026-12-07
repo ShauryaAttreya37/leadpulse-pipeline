@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 from app.prospects import build, trec
-from app.prospects.build import attach_emails, build_prospects, candidates_from_trec, write_prospects_csv
+from app.prospects.build import attach_emails, broker_names, build_prospects, candidates_from_trec, write_prospects_csv
 from app.prospects.emails import pick_examples
 from tests.test_signals_pipeline import _signal
 
@@ -93,6 +93,25 @@ class TestEmails:
         assert "Codeswell" not in text and "Massage Envy" not in text and "Dutch Bros" not in text
         assert "opening March 1" in text
 
+    def test_examples_skip_legal_names_and_nonprofits(self):
+        signals = [
+            _signal("g", business_name="JM Meler LLC Dba Headmasters", address="7925 S Broadway Ave", score=99),
+            _signal("h", business_name="Vietnam Veterans of America, Chapter #932", category="Bar", address="3801 Cloverdale Dr", score=99),
+            _signal("i", business_name="Acme, Inc.", address="2 Main St", score=99),
+            _signal("j", business_name="Thea", address="3333 Knox St Ste 140", score=50),
+        ]
+        assert pick_examples(signals, TODAY, prefer_expansions=False) == ["Thea at 3333 Knox St Ste 140."]
+
+    def test_examples_skip_names_that_are_only_a_place_and_seasonal_stands(self):
+        signals = [
+            _signal("k", business_name="Plano", address="4001 W 15th St Ste 490", score=99),
+            _signal("l", business_name="Pl Carrollton", address="2540 Old Denton Rd Ste 120", score=99),
+            _signal("m", business_name="Barnard", address="4525 Barnard Dr", score=99),
+            _signal("n", business_name="Big Tex Fireworks", category="Retail store", address="2170 State Highway 195", score=99),
+            _signal("o", business_name="Slick City Austin", address="4501 W Braker Ln Ste C", score=50),
+        ]
+        assert pick_examples(signals, TODAY, prefer_expansions=False) == ["Slick City Austin at 4501 W Braker Ln Ste C."]
+
     def test_tenant_rep_examples_lead_with_expansions(self):
         assert pick_examples(self._signals(), TODAY, prefer_expansions=True)[0].startswith("J's Deli at 8360 LBJ Fwy, their fourth")
 
@@ -177,6 +196,14 @@ class TestTexasCheck:
         async with httpx.AsyncClient() as http:
             assert await build_prospects(http, set(), set(), site_finder=out_of_state) == []
 
+    async def test_sites_whose_only_phone_is_out_of_state_are_dropped(self, trec_stub):
+        finder = fake_site(["info@DOMAIN"])
+
+        async def colorado_firm(http, firm_name):
+            return {**(await finder(http, firm_name)), "phone": "(720) 555-0101", "out_of_state_phone": True}
+        async with httpx.AsyncClient() as http:
+            assert await build_prospects(http, set(), set(), site_finder=colorado_firm) == []
+
 
 class TestEmailPolish:
     def test_leasing_email_does_not_repeat_long_firm_names(self):
@@ -201,6 +228,19 @@ class TestEmailPolish:
         from app.prospects.build import _greeting_name
         kind = "generic" if email.startswith("info") else "person"
         assert _greeting_name("Connor", "Stanton", email, kind, "LONGO COMMERCIAL ADVISORS") == expected
+
+    @pytest.mark.parametrize("broker, email, expected", [
+        ("Jeffrey Paul Davis", "jdavis@d.com", "Jeffrey"),
+        ("Matthew John Middendorf", "matt@m.com", "Matt"),
+        ("Albert Calvin Axtell", "calvin@v.com", "Calvin"),
+        ("John Mason Begzos", "jb@m.com", None),
+        ("Kristi Waddell", "cstone@c.com", None),
+        ("Gale Lewis", "ga@l.com", None),
+    ])
+    def test_greeting_from_broker_initial_nickname_or_middle_name(self, broker, email, expected):
+        from app.prospects.build import _greeting_name
+        first, last, middles = broker_names(broker)
+        assert _greeting_name(first, last, email, "person", middle_names=middles) == expected
 
 
 class TestSmallMetroEmails:
@@ -238,3 +278,33 @@ class TestFirmIsolation:
         async with httpx.AsyncClient() as http:
             prospects = await build_prospects(http, set(), set(), site_finder=flaky)
         assert [p["firm"] for p in prospects] == ["Redtail Commercial Partners"]
+
+
+class TestRefresh:
+    def _prospect(self, **overrides):
+        prospect = {"score": 90, "firm": "Davis Commercial", "metro": "Dallas", "county": "Dallas",
+                    "broker": "Jeffrey Paul Davis", "greeting_name": None, "agents": 1, "website": "https://d.com/",
+                    "email": "jdavis@d.com", "email_kind": "person", "phone": "(214) 555-0101", "template": "B: tenant rep",
+                    "why": "commercial", "licence": "1-BB", "subject": "old", "body": "old"}
+        return {**prospect, **overrides}
+
+    def test_read_prospects_csv_round_trips_the_fields_refresh_needs(self, tmp_path):
+        from app.prospects.build import read_prospects_csv
+        path = write_prospects_csv([self._prospect()], tmp_path / "p.csv")
+        row = read_prospects_csv(path)[0]
+        assert (row["firm"], row["email"], row["tenant_rep"], row["phone"], row["broker"]) == (
+            "Davis Commercial", "jdavis@d.com", True, "(214) 555-0101", "Jeffrey Paul Davis")
+
+    def test_refresh_drops_excluded_firms_and_rewrites_greetings_and_bodies(self, tmp_path):
+        from app.prospects.build import read_prospects_csv, refresh_prospects
+        path = write_prospects_csv([self._prospect(), self._prospect(firm="Acre Commercial", website="https://acre.com/")],
+                                   tmp_path / "p.csv")
+        rows = refresh_prospects(read_prospects_csv(path), {"ACRE COMMERCIAL"}, set(),
+                                 {"Dallas": (TestEmails()._signals(), 7)}, TODAY)
+        assert [r["firm"] for r in rows] == ["Davis Commercial"]
+        assert rows[0]["body"].startswith("Hi Jeffrey,") and rows[0]["subject"] != "old"
+
+    def test_refresh_drops_excluded_domains(self, tmp_path):
+        from app.prospects.build import read_prospects_csv, refresh_prospects
+        path = write_prospects_csv([self._prospect(website="https://www.d.com/")], tmp_path / "p.csv")
+        assert refresh_prospects(read_prospects_csv(path), set(), {"d.com"}, {}, TODAY) == []

@@ -5,7 +5,8 @@ import re
 import logging
 from datetime import date
 from pathlib import Path
-from typing import Callable, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Sequence, Set, Tuple
+from urllib.parse import urlparse
 
 import httpx
 
@@ -22,6 +23,7 @@ logger = logging.getLogger("LeadPulse.Prospects")
 
 STRONG_NAME_SCORE = 50
 MIN_NAME_SCORE = 15
+MIN_NICKNAME_LENGTH = 3
 # A weakly named firm ("Bluebonnet Properties") only counts if its own site is clearly commercial.
 WEAK_NAME_MIN_EVIDENCE = 4
 SITE_CONCURRENCY = 24
@@ -47,13 +49,29 @@ def _score(name_score: int, agents: int, site: Dict, email_kind: Optional[str]) 
     return max(0, min(SCORE_MAX, score))
 
 
+def broker_names(full_name: str) -> Tuple[Optional[str], Optional[str], Tuple[str, ...]]:
+    """First name, last name and middle names of a TREC designated broker."""
+    words = full_name.split()
+    first = first_name(full_name)
+    last = words[-1].capitalize() if words else None
+    middles = tuple(w.capitalize() for w in words[1:-1] if len(w) > 1)
+    return first, last, middles
+
+
 def _greeting_name(broker_first: Optional[str], broker_last: Optional[str], email: Optional[str],
-                   kind: Optional[str], firm_name: str = "") -> Optional[str]:
+                   kind: Optional[str], firm_name: str = "", middle_names: Sequence[str] = ()) -> Optional[str]:
     if kind in ("broker", "generic"):
         return broker_first
     local = (email or "").split("@")[0]
     if broker_first and local.startswith(broker_first.lower()):
         return broker_first
+    if broker_first and len(local) >= MIN_NICKNAME_LENGTH and local.isalpha() and broker_first.lower().startswith(local):
+        return local.capitalize()  # matt@ for Matthew
+    if broker_first and broker_last and local == (broker_first[0] + broker_last).lower():
+        return broker_first  # jdavis@ for Jeffrey Davis
+    middle = next((m for m in middle_names if local == m.lower()), None)
+    if middle:
+        return middle  # brokers who go by their middle name
     # first.last@ where the last name is the broker's or the firm's: greet that person
     parts = re.split(r"[._]", local)
     known_last_names = {w.lower() for w in firm_name.split()} | {(broker_last or "").lower()}
@@ -85,14 +103,13 @@ async def _enrich_one(http: httpx.AsyncClient, candidate: dict, agents: int, sem
         except Exception as e:  # isolate each firm: one bad website must not lose a 2,000-firm run
             logger.warning(f"Skipping {row['full_name']}: {type(e).__name__}: {e}")
             return None
-    if site is None or site["residential"] or not site.get("texas", True):
+    if site is None or site["residential"] or not site.get("texas", True) or site.get("out_of_state_phone"):
         return None
     if candidate["name_score"] < STRONG_NAME_SCORE and (
             "commercial" not in site["evidence"] or len(site["evidence"]) < WEAK_NAME_MIN_EVIDENCE):
         return None
     broker = row.get("related_license_full_name") or ""
-    broker_first = first_name(broker)
-    broker_last = broker.split()[-1].capitalize() if broker.split() else None
+    broker_first, broker_last, broker_middles = broker_names(broker)
     email, kind = choose_email(site["emails"], site["domain"], broker_first, broker_last)
     return {
         "score": _score(candidate["name_score"], agents, site, kind),
@@ -100,7 +117,7 @@ async def _enrich_one(http: httpx.AsyncClient, candidate: dict, agents: int, sem
         "metro": candidate["metro"],
         "county": (row.get("county") or "").title(),
         "broker": broker.title(),
-        "greeting_name": _greeting_name(broker_first, broker_last, email, kind, row["full_name"]),
+        "greeting_name": _greeting_name(broker_first, broker_last, email, kind, row["full_name"], broker_middles),
         "agents": agents,
         "website": site["url"],
         "domain": site["domain"],
@@ -167,6 +184,34 @@ def attach_emails(prospects: List[dict], feeds: Dict[str, Tuple[List[Signal], in
                             prospect["greeting_name"], prospect["tenant_rep"])
         written.append({**prospect, "template": "B: tenant rep" if prospect["tenant_rep"] else "A: leasing", **email})
     return written
+
+
+def read_prospects_csv(path: Path) -> List[dict]:
+    """Reads a list written by write_prospects_csv back into prospect dicts."""
+    def plain(value: str) -> str:
+        return value[1:] if value.startswith("'") else value
+    with open(path, newline="", encoding="utf-8") as f:
+        return [{
+            "score": int(row["Score"] or 0), "firm": plain(row["Firm"]), "metro": row["Metro"], "county": row["County"],
+            "broker": row["Designated broker"], "greeting_name": row["Greeting name"] or None,
+            "agents": int(row["Agents"] or 0), "website": row["Website"], "email": row["Email"] or None,
+            "email_kind": row["Email type"] or None, "phone": row["Phone"] or None,
+            "tenant_rep": row["Template"].startswith("B"), "why": row["Why"], "licence": row["TREC licence"],
+        } for row in csv.DictReader(f)]
+
+
+def refresh_prospects(prospects: List[dict], exclude_names: Set[str], exclude_domains: Set[str],
+                      feeds: Dict[str, Tuple[List[Signal], int]], today: date) -> List[dict]:
+    """Drops excluded firms, recomputes greetings and rewrites every email from the latest signals."""
+    kept = []
+    for prospect in prospects:
+        domain = (urlparse(prospect["website"]).hostname or "").removeprefix("www.")
+        if display_name(prospect["firm"]).upper() in exclude_names or domain in exclude_domains:
+            continue
+        first, last, middles = broker_names(prospect["broker"])
+        greeting = _greeting_name(first, last, prospect["email"], prospect["email_kind"], prospect["firm"], middles)
+        kept.append({**prospect, "greeting_name": greeting})
+    return attach_emails(kept, feeds, today)
 
 
 def write_prospects_csv(prospects: List[dict], path: Path) -> Path:

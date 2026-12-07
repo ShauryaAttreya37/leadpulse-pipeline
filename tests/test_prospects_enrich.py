@@ -229,3 +229,37 @@ class TestPhones:
         async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
             site = await find_site(http, "WINGSPAN COMMERCIAL, LLC", resolve=lambda h: True)
         assert site["phone"] == "(214) 555-9876"
+
+    def test_placeholder_numbers_are_skipped(self):
+        from app.prospects.enrich import extract_phones
+        assert extract_phones("Call (333) 333-3333 or (214) 555-0101") == ["(214) 555-0101"]
+
+    async def test_texas_number_preferred_over_out_of_state_one(self):
+        page = HOME.replace("</body>", "HQ (303) 555-1111 · Dallas (214) 555-2222</body>")
+        def handler(request):
+            return httpx.Response(200, text=page) if request.url.host == "wingspancommercial.com" else httpx.Response(404)
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            site = await find_site(http, "WINGSPAN COMMERCIAL, LLC", resolve=lambda h: True)
+        assert site["phone"] == "(214) 555-2222"
+        assert site["out_of_state_phone"] is False
+
+    async def test_site_with_only_out_of_state_numbers_is_flagged(self):
+        page = HOME.replace("</body>", '<a href="tel:7205551949">call</a></body>')
+        def handler(request):
+            return httpx.Response(200, text=page) if request.url.host == "wingspancommercial.com" else httpx.Response(404)
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            site = await find_site(http, "WINGSPAN COMMERCIAL, LLC", resolve=lambda h: True)
+        assert site["out_of_state_phone"] is True
+
+    @pytest.mark.parametrize("phones, expected", [(["(425) 555-0101", "(833) 555-0101"], True),
+                                                  (["(800) 555-0101"], False), ([], False),
+                                                  (["(703) 555-0101", "(972) 555-0101"], False)])
+    def test_toll_free_numbers_do_not_hide_an_out_of_state_office(self, phones, expected):
+        from app.prospects.enrich import no_texas_phone
+        assert no_texas_phone(phones) is expected
+
+    @pytest.mark.parametrize("phone, expected", [("(214) 555-0101", False), ("(800) 555-0101", False),
+                                                 ("(720) 555-0101", True), (None, False)])
+    def test_out_of_state_phone(self, phone, expected):
+        from app.prospects.enrich import is_out_of_state_phone
+        assert is_out_of_state_phone(phone) is expected

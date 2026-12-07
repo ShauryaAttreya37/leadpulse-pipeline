@@ -62,19 +62,24 @@ and an `X-API-Key` header.
 
 `python -m app.prospects build` builds the outreach list for the feed itself:
 
-1. Pulls every active brokerage in the five metros from the [TREC licence file](https://data.texas.gov/d/s7ft-44qi),
+1. Pulls every active brokerage in 20 Texas metros (the big five plus El Paso, the Rio Grande Valley, Corpus Christi,
+   Lubbock and other smaller markets) from the [TREC licence file](https://data.texas.gov/d/s7ft-44qi),
    with its designated broker and number of sponsored agents.
 2. Keeps firms whose name reads commercial (commercial, CRE, retail, tenant, industrial, office, leasing) and drops
    residential brands, franchises and national firms. Firms with weaker names ("Properties", "Capital") stay only if
    their own website is clearly commercial.
 3. Finds each firm's website from its name, rejecting parked domains and redirects to unrelated brands, then reads
-   the home, contact, about and team pages for email addresses and commercial terms.
+   the home, contact, about and team pages for email addresses, phone numbers and commercial terms. A site whose
+   only office number has an out-of-state area code is treated as a different firm with the same name.
 4. Picks the best address (the designated broker's, then a general inbox), scores the firm, and writes a first email
    that greets the designated broker by name and quotes this week's real signals from the firm's metro.
 
 Output is a CSV in `data/prospects/` (ignored by git) with the score, firm, metro, designated broker, website, email,
-template, subject and body for each prospect. `--exclude-file` skips firms already contacted (one name or domain per
-line) and `--strict` checks only clearly commercial names.
+phone, template, subject and body for each prospect. `--exclude-file` (repeatable) skips firms already contacted (one
+name or domain per line) and `--strict` checks only clearly commercial names.
+
+`python -m app.prospects refresh --in data/prospects/<file>.csv` rewrites every email in an existing list from this
+week's signals without crawling websites again, so examples stay current from one send day to the next.
 
 ---
 

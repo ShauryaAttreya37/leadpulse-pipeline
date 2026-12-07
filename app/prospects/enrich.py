@@ -59,11 +59,14 @@ RESIDENTIAL_SITE_TERMS = ("dream home", "homes for sale", "search homes", "home 
 TEL_LINK_PATTERN = re.compile(r'href="tel:([^"]+)"', re.IGNORECASE)
 PHONE_TEXT_PATTERN = re.compile(r"(fax[:\s]*)?\(?\b([2-9]\d{2})\)?[\s.-]*(\d{3})[\s.-]*(\d{4})\b", re.IGNORECASE)
 MAX_PHONES = 3
+TEXAS_AREA_CODES = {"210", "214", "254", "281", "325", "346", "361", "409", "430", "432", "469", "512", "682", "713",
+                    "726", "737", "806", "817", "830", "832", "903", "915", "936", "940", "945", "956", "972", "979"}
+TOLL_FREE_AREA_CODES = {"800", "833", "844", "855", "866", "877", "888"}
 
 
 def _format_phone(digits: str) -> Optional[str]:
     digits = digits[-10:] if len(digits) == 11 and digits.startswith("1") else digits
-    if len(digits) != 10 or digits[0] in "01":
+    if len(digits) != 10 or digits[0] in "01" or len(set(digits)) == 1:
         return None
     return f"({digits[:3]}) {digits[3:6]}-{digits[6:]}"
 
@@ -82,6 +85,25 @@ def extract_phones(page: str) -> List[str]:
         if phone and phone not in found:
             found.append(phone)
     return found[:MAX_PHONES]
+
+
+def is_out_of_state_phone(phone: Optional[str]) -> bool:
+    """True for a number whose area code is neither Texan nor toll-free: a sign the site belongs to another firm."""
+    if not phone:
+        return False
+    area = phone[1:4]
+    return area not in TEXAS_AREA_CODES and area not in TOLL_FREE_AREA_CODES
+
+
+def no_texas_phone(phones: List[str]) -> bool:
+    """True when the site lists an out-of-state office and no Texas number at all."""
+    return (any(is_out_of_state_phone(p) for p in phones)
+            and not any(p[1:4] in TEXAS_AREA_CODES for p in phones))
+
+
+def _best_phone(phones: List[str]) -> Optional[str]:
+    return next((p for p in phones if p[1:4] in TEXAS_AREA_CODES),
+                next((p for p in phones if not is_out_of_state_phone(p)), phones[0] if phones else None))
 
 
 def _decode_cfemail(encoded: str) -> str:
@@ -233,11 +255,13 @@ async def find_site(http: httpx.AsyncClient, firm_name: str,
                 pages.append(extra.text)
         combined = "\n".join(pages)
         evidence, tenant_rep, residential = site_evidence(combined)
+        phones = extract_phones(combined)
         return {
             "domain": final_domain,
             "url": str(response.url),
             "emails": extract_emails(combined),
-            "phone": (extract_phones(combined) or [None])[0],
+            "phone": _best_phone(phones),
+            "out_of_state_phone": no_texas_phone(phones),
             "evidence": evidence,
             "tenant_rep": tenant_rep,
             "residential": residential,
