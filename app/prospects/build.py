@@ -33,7 +33,7 @@ EVIDENCE_POINTS_MAX = 20
 SCORE_MAX = 100
 
 PROSPECT_HEADERS = ["Score", "Firm", "Metro", "County", "Designated broker", "Greeting name", "Agents", "Website",
-                    "Email", "Email type", "Template", "Why", "TREC licence", "Subject", "Body"]
+                    "Email", "Email type", "Phone", "Template", "Why", "TREC licence", "Subject", "Body"]
 
 
 def _score(name_score: int, agents: int, site: Dict, email_kind: Optional[str]) -> int:
@@ -106,6 +106,7 @@ async def _enrich_one(http: httpx.AsyncClient, candidate: dict, agents: int, sem
         "domain": site["domain"],
         "email": email,
         "email_kind": kind,
+        "phone": site.get("phone"),
         "tenant_rep": site["tenant_rep"],
         "why": "; ".join(candidate["name_reasons"] + [f"site mentions {', '.join(site['evidence'][:5])}"]),
         "licence": row.get("license_number", ""),
@@ -176,7 +177,7 @@ def write_prospects_csv(prospects: List[dict], path: Path) -> Path:
         for p in prospects:
             writer.writerow([csv_safe(v) for v in [
                 p["score"], p["firm"], p["metro"], p["county"], p["broker"], p["greeting_name"] or "", p["agents"],
-                p["website"], p["email"] or "", p["email_kind"] or "", p.get("template", ""), p["why"], p["licence"],
+                p["website"], p["email"] or "", p["email_kind"] or "", p.get("phone") or "", p.get("template", ""), p["why"], p["licence"],
                 p.get("subject", ""), p.get("body", ""),
             ]])
     return path

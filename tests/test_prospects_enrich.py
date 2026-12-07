@@ -210,3 +210,22 @@ class TestOneBadSiteNeverStopsTheRun:
             raise error
         async with httpx.AsyncClient(transport=httpx.MockTransport(boom)) as http:
             assert await find_site(http, "WINGSPAN COMMERCIAL, LLC", resolve=lambda h: True) is None
+
+
+class TestPhones:
+    def test_tel_links_and_formatted_numbers(self):
+        from app.prospects.enrich import extract_phones
+        page = '<a href="tel:+12145551234">Call</a> Office: (512) 555-0199 · Fax: 512-555-0100 · Lic 123456789'
+        assert extract_phones(page) == ["(214) 555-1234", "(512) 555-0199"]
+
+    def test_fax_numbers_are_skipped(self):
+        from app.prospects.enrich import extract_phones
+        assert extract_phones("Fax: (214) 555-0000") == []
+
+    async def test_find_site_returns_phone(self):
+        page = HOME.replace("</body>", '<a href="tel:2145559876">call</a></body>')
+        def handler(request):
+            return httpx.Response(200, text=page) if request.url.host == "wingspancommercial.com" else httpx.Response(404)
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            site = await find_site(http, "WINGSPAN COMMERCIAL, LLC", resolve=lambda h: True)
+        assert site["phone"] == "(214) 555-9876"

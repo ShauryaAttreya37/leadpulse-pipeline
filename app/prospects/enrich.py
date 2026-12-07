@@ -56,6 +56,34 @@ RESIDENTIAL_SITE_TERMS = ("dream home", "homes for sale", "search homes", "home 
                           "first-time buyer", "first time buyer")
 
 
+TEL_LINK_PATTERN = re.compile(r'href="tel:([^"]+)"', re.IGNORECASE)
+PHONE_TEXT_PATTERN = re.compile(r"(fax[:\s]*)?\(?\b([2-9]\d{2})\)?[\s.-]*(\d{3})[\s.-]*(\d{4})\b", re.IGNORECASE)
+MAX_PHONES = 3
+
+
+def _format_phone(digits: str) -> Optional[str]:
+    digits = digits[-10:] if len(digits) == 11 and digits.startswith("1") else digits
+    if len(digits) != 10 or digits[0] in "01":
+        return None
+    return f"({digits[:3]}) {digits[3:6]}-{digits[6:]}"
+
+
+def extract_phones(page: str) -> List[str]:
+    """US phone numbers from tel: links first, then page text, skipping fax lines."""
+    found: List[str] = []
+    for raw in TEL_LINK_PATTERN.findall(page):
+        phone = _format_phone(re.sub(r"\D", "", raw))
+        if phone and phone not in found:
+            found.append(phone)
+    for match in PHONE_TEXT_PATTERN.finditer(html_lib.unescape(TAG_PATTERN.sub(" ", page))):
+        if match.group(1):
+            continue
+        phone = _format_phone(match.group(2) + match.group(3) + match.group(4))
+        if phone and phone not in found:
+            found.append(phone)
+    return found[:MAX_PHONES]
+
+
 def _decode_cfemail(encoded: str) -> str:
     key = int(encoded[:2], 16)
     return "".join(chr(int(encoded[i:i + 2], 16) ^ key) for i in range(2, len(encoded), 2))
@@ -209,6 +237,7 @@ async def find_site(http: httpx.AsyncClient, firm_name: str,
             "domain": final_domain,
             "url": str(response.url),
             "emails": extract_emails(combined),
+            "phone": (extract_phones(combined) or [None])[0],
             "evidence": evidence,
             "tenant_rep": tenant_rep,
             "residential": residential,
