@@ -1,6 +1,6 @@
 """Fetches raw records from the Texas Open Data Portal (Socrata SODA API)."""
 from datetime import date
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import httpx
 
@@ -23,10 +23,12 @@ def _headers() -> Dict[str, str]:
     return {"X-App-Token": settings.SOCRATA_APP_TOKEN} if settings.SOCRATA_APP_TOKEN else {}
 
 
-async def _fetch_all(http: httpx.AsyncClient, dataset: str, where: str) -> List[dict]:
+async def fetch_all(http: httpx.AsyncClient, dataset: str, where: str, extra: Optional[Dict[str, str]] = None) -> List[dict]:
+    """Pages through a data.texas.gov dataset. `extra` adds SoQL params such as $select/$group."""
     rows: List[dict] = []
     for page in range(MAX_PAGES):
-        params = {"$where": where, "$limit": str(PAGE_SIZE), "$offset": str(page * PAGE_SIZE), "$order": ":id"}
+        params = {"$where": where, "$limit": str(PAGE_SIZE), "$offset": str(page * PAGE_SIZE),
+                  "$order": (extra or {}).get("$order", ":id"), **(extra or {})}
         try:
             response = await http.get(f"{BASE_URL}/{dataset}.json", params=params, headers=_headers(),
                                       timeout=REQUEST_TIMEOUT_SECONDS)
@@ -48,9 +50,9 @@ def _city_list(cities: List[str]) -> str:
 
 async def fetch_sales_tax_permits(http: httpx.AsyncClient, cities: List[str], since: date) -> List[dict]:
     where = f"upper(outlet_city) in ({_city_list(cities)}) AND outlet_permit_issue_date >= '{since.isoformat()}'"
-    return await _fetch_all(http, SALES_TAX_DATASET, where)
+    return await fetch_all(http, SALES_TAX_DATASET, where)
 
 
 async def fetch_tabc_applications(http: httpx.AsyncClient, cities: List[str], since: date) -> List[dict]:
     where = f"upper(city) in ({_city_list(cities)}) AND submission_date >= '{since.isoformat()}'"
-    return await _fetch_all(http, TABC_DATASET, where)
+    return await fetch_all(http, TABC_DATASET, where)
