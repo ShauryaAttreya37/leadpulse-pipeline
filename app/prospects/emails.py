@@ -102,7 +102,7 @@ Texas publishes every new sales tax permit and liquor licence application. I fil
 
 Most of these have this space sorted. The list shows you who's growing, so you can get to know them before they start looking for the next one.
 
-I can send you the full list each week. {MONDAY_LINE} Want the next two weeks free to see if it's worth keeping?
+I can send you the full list each week. {MONDAY_LINE} Want this week's full list free, and next Monday's, to see if it's worth keeping?
 
 {FOOTER}"""
     else:
@@ -115,7 +115,7 @@ Texas publishes every new sales tax permit and liquor licence application. I fil
 
 These are tenants signing leases right now, so they're worth a call about your other space.
 
-I can send you the full list each week, filtered to your submarkets. {MONDAY_LINE} Want the next two weeks free to see if it's useful?
+I can send you the full list each week, filtered to your submarkets. {MONDAY_LINE} Want this week's full list free, and next Monday's, to see if it's useful?
 
 {FOOTER}"""
     return {"subject": subject, "body": body}
